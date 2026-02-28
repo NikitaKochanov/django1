@@ -1,0 +1,224 @@
+<!-- client_portal/templates/core/select_login_type.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в систему | Юридическая компания</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .header {
+            background: linear-gradient(to right, #2c3e50, #4a6572);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .login-options {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 40px;
+            gap: 30px;
+        }
+
+        .option {
+            flex: 1;
+            min-width: 300px;
+            padding: 40px 30px;
+            border-radius: 12px;
+            text-align: center;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .option:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .option-admin {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+        }
+
+        .option-admin:hover {
+            border-color: #ff6b6b;
+        }
+
+        .option-client {
+            background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%);
+            color: white;
+        }
+
+        .option-client:hover {
+            border-color: #36d1dc;
+        }
+
+        .option-icon {
+            font-size: 50px;
+            margin-bottom: 20px;
+        }
+
+        .option-title {
+            font-size: 1.6rem;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .option-description {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .option-features {
+            text-align: left;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+        }
+
+        .option-features ul {
+            list-style: none;
+        }
+
+        .option-features li {
+            margin: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .option-features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #4CAF50;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 25px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .footer a {
+            color: #4a6572;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .login-options {
+                flex-direction: column;
+            }
+
+            .option {
+                min-width: 100%;
+            }
+
+            .header {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Юридическая компания "Правовая защита"</h1>
+            <p>Выберите тип входа в систему</p>
+        </div>
+
+        <div class="login-options">
+            <a href="{% url 'admin_login' %}" class="option option-admin">
+                <div class="option-icon">👑</div>
+                <div class="option-title">Панель управления</div>
+                <div class="option-description">
+                    Для администраторов и сотрудников компании
+                </div>
+                <div class="option-features">
+                    <ul>
+                        <li>Управление клиентами</li>
+                        <li>Контроль дел и задач</li>
+                        <li>Финансовые отчеты</li>
+                        <li>Календарь встреч</li>
+                    </ul>
+                </div>
+                <div style="margin-top: 20px;">
+                    <strong>Войти как администратор</strong>
+                </div>
+            </a>
+
+            <a href="{% url 'client_login' %}" class="option option-client">
+                <div class="option-icon">👤</div>
+                <div class="option-title">Личный кабинет клиента</div>
+                <div class="option-description">
+                    Для клиентов компании
+                </div>
+                <div class="option-features">
+                    <ul>
+                        <li>Просмотр статуса дел</li>
+                        <li>Загрузка документов</li>
+                        <li>Оплата счетов онлайн</li>
+                        <li>Общение с юристом</li>
+                    </ul>
+                </div>
+                <div style="margin-top: 20px;">
+                    <strong>Войти как клиент</strong>
+                </div>
+            </a>
+        </div>
+
+        <div class="footer">
+            <a href="{% url 'client_home' %}">← Вернуться на главную страницу</a>
+        </div>
+    </div>
+</body>
+</html>

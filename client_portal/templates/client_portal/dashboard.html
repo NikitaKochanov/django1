@@ -1,0 +1,436 @@
+{% extends 'client_portal/base.html' %}
+
+{% block title %}Личный кабинет{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-card {
+        transition: transform 0.3s;
+        border: none;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    }
+    .sidebar-link.active {
+        background-color: #e7f1ff;
+        border-left: 3px solid #007bff;
+        font-weight: bold;
+    }
+    .sidebar-link:hover {
+        background-color: #f8f9fa;
+    }
+    .case-status {
+        font-size: 0.8rem;
+        padding: 3px 8px;
+        border-radius: 10px;
+    }
+    .progress-bar-case {
+        height: 8px;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Сайдбар -->
+        <div class="col-lg-3 col-xl-2">
+            <div class="card dashboard-card mb-4">
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="fas fa-user fa-2x"></i>
+                        </div>
+                        <h5 class="card-title mb-1">{{ client.first_name }} {{ client.last_name }}</h5>
+                        <p class="text-muted small mb-2">{{ client.email }}</p>
+                        <span class="badge bg-success">
+                            <i class="fas fa-check-circle me-1"></i>Аккаунт активен
+                        </span>
+                    </div>
+
+                    <div class="list-group list-group-flush">
+                        <a href="{% url 'client_dashboard' %}" class="list-group-item list-group-item-action sidebar-link {% if request.path == '/client/dashboard/' %}active{% endif %}">
+                            <i class="fas fa-tachometer-alt me-2"></i>Панель управления
+                        </a>
+                        <a href="{% url 'client_cases' %}" class="list-group-item list-group-item-action sidebar-link {% if 'cases' in request.path %}active{% endif %}">
+                            <i class="fas fa-folder me-2"></i>Мои дела
+                            {% if total_cases > 0 %}
+                            <span class="badge bg-primary float-end">{{ total_cases }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="{% url 'client_documents' %}" class="list-group-item list-group-item-action sidebar-link {% if 'documents' in request.path %}active{% endif %}">
+                            <i class="fas fa-file-alt me-2"></i>Документы
+                            {% if recent_documents.count > 0 %}
+                            <span class="badge bg-info float-end">{{ recent_documents.count }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="{% url 'client_invoices' %}" class="list-group-item list-group-item-action sidebar-link {% if 'invoices' in request.path %}active{% endif %}">
+                            <i class="fas fa-receipt me-2"></i>Счета и оплаты
+                            {% if unpaid_invoices.count > 0 %}
+                            <span class="badge bg-danger float-end">{{ unpaid_invoices.count }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="{% url 'client_messages' %}" class="list-group-item list-group-item-action sidebar-link {% if 'messages' in request.path %}active{% endif %}">
+                            <i class="fas fa-envelope me-2"></i>Сообщения
+                        </a>
+                        <a href="{% url 'client_profile' %}" class="list-group-item list-group-item-action sidebar-link {% if 'profile' in request.path %}active{% endif %}">
+                            <i class="fas fa-cog me-2"></i>Настройки профиля
+                        </a>
+                        <a href="{% url 'client_logout' %}" class="list-group-item list-group-item-action text-danger">
+                            <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Быстрые действия -->
+            <div class="card dashboard-card">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">Быстрые действия</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'consultation' %}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-calendar-plus me-2"></i>Новая консультация
+                        </a>
+                        <a href="{% url 'contact' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-headset me-2"></i>Связаться с юристом
+                        </a>
+                        <a href="{% url 'client_documents' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-upload me-2"></i>Загрузить документ
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основной контент -->
+        <div class="col-lg-9 col-xl-10">
+            <!-- Приветствие -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-1">Добро пожаловать, {{ client.first_name }}!</h1>
+                    <p class="text-muted mb-0">Ваша панель управления юридическими делами</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-light text-dark">
+                        <i class="fas fa-clock me-1"></i>{{ current_time|date:"d.m.Y H:i" }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Статистика -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card dashboard-card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="card-subtitle mb-2">Активные дела</h6>
+                                    <h2 class="card-title mb-0">{{ active_cases.count }}</h2>
+                                </div>
+                                <div class="bg-white text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="fas fa-folder-open fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card dashboard-card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="card-subtitle mb-2">Дела в суде</h6>
+                                    <h2 class="card-title mb-0">{{ cases_in_court }}</h2>
+                                </div>
+                                <div class="bg-white text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="fas fa-gavel fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card dashboard-card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="card-subtitle mb-2">Предстоящие встречи</h6>
+                                    <h2 class="card-title mb-0">{{ upcoming_appointments.count }}</h2>
+                                </div>
+                                <div class="bg-white text-warning rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="fas fa-calendar-alt fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card dashboard-card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="card-subtitle mb-2">Неоплаченные счета</h6>
+                                    <h2 class="card-title mb-0">{{ unpaid_invoices.count }}</h2>
+                                </div>
+                                <div class="bg-white text-info rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="fas fa-credit-card fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Активные дела -->
+            <div class="card dashboard-card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Активные дела</h5>
+                </div>
+                <div class="card-body">
+                    {% if active_cases %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Номер дела</th>
+                                        <th>Название</th>
+                                        <th>Тип</th>
+                                        <th>Статус</th>
+                                        <th>Дата начала</th>
+                                        <th>Прогресс</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for case in active_cases %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ case.case_number|default:"Без номера" }}</strong>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold">{{ case.title }}</div>
+                                            <small class="text-muted">{{ case.description|truncatechars:50 }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark">
+                                                {{ case.get_case_type_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="case-status case-status-{{ case.status }}">
+                                                {{ case.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {{ case.start_date|date:"d.m.Y"|default:"-" }}
+                                        </td>
+                                        <td>
+                                            <div class="progress progress-bar-case">
+                                                {% if case.status == 'new' %}
+                                                    <div class="progress-bar" role="progressbar" style="width: 20%">20%</div>
+                                                {% elif case.status == 'in_progress' %}
+                                                    <div class="progress-bar bg-warning" role="progressbar" style="width: 50%">50%</div>
+                                                {% elif case.status == 'in_court' %}
+                                                    <div class="progress-bar bg-danger" role="progressbar" style="width: 75%">75%</div>
+                                                {% elif case.status == 'completed' %}
+                                                    <div class="progress-bar bg-success" role="progressbar" style="width: 100%">100%</div>
+                                                {% else %}
+                                                    <div class="progress-bar bg-secondary" role="progressbar" style="width: 30%">30%</div>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="{% url 'client_case_detail' case.pk %}" class="btn btn-sm btn-outline-primary">
+                                                Подробнее
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="text-center mt-3">
+                            <a href="{% url 'client_cases' %}" class="btn btn-primary">
+                                <i class="fas fa-list me-2"></i>Все дела
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
+                            <h5>У вас нет активных дел</h5>
+                            <p class="text-muted">Начните с консультации с нашим юристом</p>
+                            <a href="{% url 'consultation' %}" class="btn btn-primary">
+                                <i class="fas fa-calendar-check me-2"></i>Записаться на консультацию
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Последние документы -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card dashboard-card h-100">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Последние документы</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_documents %}
+                                <div class="list-group list-group-flush">
+                                    {% for document in recent_documents %}
+                                    <div class="list-group-item px-0">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <div class="d-flex align-items-center mb-1">
+                                                    <i class="fas fa-file-pdf text-danger me-2"></i>
+                                                    <h6 class="mb-0">{{ document.title }}</h6>
+                                                </div>
+                                                <small class="text-muted">
+                                                    {{ document.get_document_type_display }} •
+                                                    {{ document.created_at|date:"d.m.Y H:i" }}
+                                                </small>
+                                            </div>
+                                            <a href="{{ document.file.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="text-center mt-3">
+                                    <a href="{% url 'client_documents' %}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-folder-open me-2"></i>Все документы
+                                    </a>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">Нет загруженных документов</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Последние обновления -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card dashboard-card h-100">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Последние обновления</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_updates %}
+                                <div class="list-group list-group-flush">
+                                    {% for update in recent_updates %}
+                                    <div class="list-group-item px-0">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <h6 class="mb-0">
+                                                {{ update.title }}
+                                                {% if update.important %}
+                                                <span class="badge bg-danger ms-2">Важно</span>
+                                                {% endif %}
+                                            </h6>
+                                            <small class="text-muted">{{ update.created_at|timesince }} назад</small>
+                                        </div>
+                                        <p class="mb-1 small">{{ update.description|truncatechars:150 }}</p>
+                                        <small class="text-muted">
+                                            <i class="fas fa-folder me-1"></i>{{ update.case.title }}
+                                        </small>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-bell fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">Нет новых обновлений</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Предстоящие встречи -->
+            <div class="card dashboard-card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Предстоящие встречи</h5>
+                </div>
+                <div class="card-body">
+                    {% if upcoming_appointments %}
+                        <div class="row">
+                            {% for appointment in upcoming_appointments %}
+                            <div class="col-md-6 col-lg-4 mb-3">
+                                <div class="card border">
+                                    <div class="card-body">
+                                        <h6 class="card-title">{{ appointment.title }}</h6>
+                                        <p class="card-text small text-muted mb-2">
+                                            <i class="fas fa-calendar me-1"></i>
+                                            {{ appointment.start_time|date:"d.m.Y" }}
+                                        </p>
+                                        <p class="card-text small text-muted mb-2">
+                                            <i class="fas fa-clock me-1"></i>
+                                            {{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}
+                                        </p>
+                                        <p class="card-text small text-muted mb-2">
+                                            <i class="fas fa-map-marker-alt me-1"></i>
+                                            {{ appointment.location|default:"Место уточняется" }}
+                                        </p>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="badge bg-info">
+                                                {{ appointment.get_appointment_type_display }}
+                                            </span>
+                                            <a href="#" class="btn btn-sm btn-outline-primary">
+                                                Подробнее
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-calendar-alt fa-3x text-muted mb-3"></i>
+                            <p class="text-muted mb-0">Нет предстоящих встреч</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Анимация карточек при загрузке
+        $('.dashboard-card').hide().fadeIn(500);
+
+        // Автоматическое обновление времени
+        function updateTime() {
+            var now = new Date();
+            var timeString = now.toLocaleDateString('ru-RU') + ' ' + now.toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'});
+            $('.badge.bg-light').html('<i class="fas fa-clock me-1"></i>' + timeString);
+        }
+
+        updateTime();
+        setInterval(updateTime, 60000); // Обновлять каждую минуту
+
+        // Подсветка активного пункта в сайдбаре
+        var currentPath = window.location.pathname;
+        $('.sidebar-link').each(function() {
+            var linkPath = $(this).attr('href');
+            if (currentPath === linkPath ||
+                (linkPath !== '/client/dashboard/' && currentPath.startsWith(linkPath))) {
+                $(this).addClass('active');
+            }
+        });
+    });
+</script>
+{% endblock %}

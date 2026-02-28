@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ appointment.title }}{% endblock %}
+{% block page_title %}{{ appointment.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="table-container">
+                <div class="table-header">
+                    <h5 class="table-title">Информация о встрече</h5>
+                    <div>
+                        <a href="{% url 'appointment_update' appointment.pk %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <a href="{% url 'appointment_delete' appointment.pk %}" class="btn btn-sm btn-danger">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <table class="table">
+                    <tr>
+                        <th style="width: 40%;">Название:</th>
+                        <td>{{ appointment.title }}</td>
+                    </tr>
+                    <tr>
+                        <th>Тип встречи:</th>
+                        <td>{{ appointment.get_appointment_type_display }}</td>
+                    </tr>
+                    <tr>
+                        <th>Клиент:</th>
+                        <td>
+                            {% if appointment.client %}
+                            <a href="{% url 'client_detail' appointment.client.pk %}">
+                                {{ appointment.client }}
+                            </a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Дело:</th>
+                        <td>
+                            {% if appointment.case %}
+                            <a href="{% url 'case_detail' appointment.case.pk %}">
+                                {{ appointment.case.title }}
+                            </a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Начало:</th>
+                        <td>{{ appointment.start_time|date:"d.m.Y H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Окончание:</th>
+                        <td>{{ appointment.end_time|date:"d.m.Y H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Длительность:</th>
+                        <td>{{ appointment.duration|floatformat:1 }} ч</td>
+                    </tr>
+                    <tr>
+                        <th>Место:</th>
+                        <td>{{ appointment.location|default:'Не указано' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Статус:</th>
+                        <td>
+                            <span class="badge-status 
+                                {% if appointment.status == 'scheduled' %}badge-new
+                                {% elif appointment.status == 'confirmed' %}badge-in_progress
+                                {% elif appointment.status == 'completed' %}badge-completed
+                                {% elif appointment.status == 'cancelled' %}badge-cancelled
+                                {% endif %}">
+                                {{ appointment.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Описание:</th>
+                        <td>{{ appointment.description|default:'-'|linebreaks }}</td>
+                    </tr>
+                </table>
+                
+                <!-- Изменение статуса -->
+                <div class="mt-4">
+                    <h6 class="fw-bold mb-3">Изменить статус</h6>
+                    <form method="post" action="{% url 'update_appointment_status' appointment.pk %}" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <select name="status" class="form-select">
+                            {% for code, name in appointment.STATUS_CHOICES %}
+                            <option value="{{ code }}" {% if appointment.status == code %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-primary">Обновить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <!-- Участники -->
+            <div class="table-container">
+                <h5 class="table-title">Участники</h5>
+                <ul class="list-group">
+                    {% for participant in appointment.participants.all %}
+                    <li class="list-group-item">
+                        <i class="fas fa-user-circle me-2"></i>
+                        {{ participant.get_full_name|default:participant.username }}
+                        <small class="text-muted">({{ participant.email }})</small>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted">Нет участников</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            
+            <!-- Календарь -->
+            <div class="table-container mt-4">
+                <h5 class="table-title">Действия</h5>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'calendar_view' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-calendar-alt"></i> Перейти в календарь
+                    </a>
+                    <a href="{% url 'appointment_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-list"></i> Все встречи
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,495 @@
+
+{% extends 'base.html' %}
+
+{% block title %}{{ title|default:'Планирование встречи' }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-plus"></i> {{ title|default:'Планирование встречи' }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="appointmentForm">
+                        {% csrf_token %}
+
+                        <!-- Основная информация -->
+                        <div class="row mb-4">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-heading text-primary"></i> Название встречи *
+                                    </label>
+                                    <input type="text" name="title" class="form-control form-control-lg"
+                                           placeholder="Например: Консультация с клиентом Ивановым" required
+                                           value="{{ form.title.value|default:'' }}">
+                                    {% if form.title.errors %}
+                                        <div class="text-danger small mt-1">{{ form.title.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-tag text-primary"></i> Тип встречи
+                                    </label>
+                                    <select name="appointment_type" class="form-select">
+                                        {% for value, label in appointment_types %}
+                                            <option value="{{ value }}"
+                                                    {% if form.appointment_type.value == value %}selected{% endif %}>
+                                                {{ label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Время встречи -->
+                        <div class="card mb-4 border-primary">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-clock text-primary"></i> Время встречи
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold">Начало *</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">
+                                                    <i class="fas fa-calendar-day"></i>
+                                                </span>
+                                                <input type="datetime-local" name="start_time"
+                                                       class="form-control" required
+                                                       value="{{ form.start_time.value|date:'Y-m-d\TH:i'|default:'' }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold">Окончание *</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">
+                                                    <i class="fas fa-calendar-check"></i>
+                                                </span>
+                                                <input type="datetime-local" name="end_time"
+                                                       class="form-control" required
+                                                       value="{{ form.end_time.value|date:'Y-m-d\TH:i'|default:'' }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="alert alert-info mt-2">
+                                    <i class="fas fa-info-circle"></i> Продолжительность встречи:
+                                    <span id="duration">0 часов 0 минут</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Связанные данные -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="card h-100 border-primary">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-folder text-primary"></i> Связанное дело
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <select name="case" class="form-select" id="caseSelect">
+                                            <option value="">--- Выберите дело ---</option>
+                                            {% for case in cases %}
+                                                <option value="{{ case.id }}"
+                                                        {% if form.case.value == case.id or selected_case == case.id %}selected{% endif %}
+                                                        data-client="{{ case.client.id }}">
+                                                    {{ case.title }} ({{ case.client }})
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card h-100 border-primary">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-user text-primary"></i> Клиент
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <select name="client" class="form-select" id="clientSelect">
+                                            <option value="">--- Выберите клиента ---</option>
+                                            {% for client in clients %}
+                                                <option value="{{ client.id }}"
+                                                        {% if form.client.value == client.id or selected_client == client.id %}selected{% endif %}>
+                                                    {{ client }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Участники -->
+                        <div class="card mb-4 border-primary">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-users text-primary"></i> Участники
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Выберите участников встречи</label>
+                                    <div class="row">
+                                        {% for user in users %}
+                                            <div class="col-md-4 mb-2">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox"
+                                                           name="participants" value="{{ user.id }}"
+                                                           id="user{{ user.id }}"
+                                                           {% if user.id in selected_participants %}checked{% endif %}>
+                                                    <label class="form-check-label" for="user{{ user.id }}">
+                                                        <i class="fas fa-user-circle"></i>
+                                                        {{ user.get_full_name|default:user.username }}
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Место и описание -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="card h-100 border-primary">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-map-marker-alt text-primary"></i> Место проведения
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <input type="text" name="location" class="form-control"
+                                               placeholder="Например: Офис, зал переговоров, суд №1"
+                                               value="{{ form.location.value|default:'' }}">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card h-100 border-primary">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-file-alt text-primary"></i> Описание
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <textarea name="description" class="form-control" rows="4"
+                                                  placeholder="Повестка встречи, вопросы для обсуждения...">{{ form.description.value|default:'' }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Кнопки действий -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <div>
+                                <button type="submit" class="btn btn-primary btn-lg px-4">
+                                    <i class="fas fa-calendar-check"></i> Запланировать встречу
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-lg px-4 ms-2"
+                                        onclick="previewAppointment()">
+                                    <i class="fas fa-eye"></i> Предпросмотр
+                                </button>
+                            </div>
+                            <div>
+                                <a href="{% url 'calendar_view' %}" class="btn btn-secondary btn-lg px-4">
+                                    <i class="fas fa-times"></i> Отмена
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Предпросмотр встречи -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Предпросмотр встречи</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="previewContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" onclick="document.getElementById('appointmentForm').submit()">
+                    <i class="fas fa-save"></i> Сохранить встречу
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-label {
+        color: #2c3e50;
+        font-weight: 500;
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1px solid #ced4da;
+        transition: all 0.3s;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #3498db;
+        box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+    }
+
+    .card {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        border-bottom: 2px solid rgba(0,0,0,0.1);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3498db, #2980b9);
+        border: none;
+        padding: 10px 25px;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, #2980b9, #1c5a7a);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+    }
+
+    .input-group-text {
+        background-color: #f8f9fa;
+        border-right: none;
+    }
+
+    .alert-info {
+        background-color: #e8f4fc;
+        border-color: #b6e0fe;
+        color: #0c5460;
+    }
+
+    .form-check-input:checked {
+        background-color: #3498db;
+        border-color: #3498db;
+    }
+
+    .modal-content {
+        border-radius: 12px;
+    }
+</style>
+
+<script>
+    // Автоматическое заполнение клиента при выборе дела
+    document.getElementById('caseSelect').addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const clientId = selectedOption.getAttribute('data-client');
+
+        if (clientId) {
+            const clientSelect = document.getElementById('clientSelect');
+            for (let option of clientSelect.options) {
+                if (option.value === clientId) {
+                    option.selected = true;
+                    break;
+                }
+            }
+        }
+    });
+
+    // Расчет продолжительности встречи
+    function calculateDuration() {
+        const startInput = document.querySelector('input[name="start_time"]');
+        const endInput = document.querySelector('input[name="end_time"]');
+        const durationSpan = document.getElementById('duration');
+
+        if (startInput.value && endInput.value) {
+            const start = new Date(startInput.value);
+            const end = new Date(endInput.value);
+
+            if (end > start) {
+                const diffMs = end - start;
+                const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+                const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+
+                durationSpan.textContent = `${diffHours} часов ${diffMinutes} минут`;
+            } else {
+                durationSpan.textContent = 'Неверное время (окончание раньше начала)';
+                durationSpan.style.color = '#dc3545';
+            }
+        }
+    }
+
+    // Слушаем изменения времени
+    document.querySelector('input[name="start_time"]').addEventListener('change', calculateDuration);
+    document.querySelector('input[name="end_time"]').addEventListener('change', calculateDuration);
+
+    // Инициализируем расчет при загрузке
+    document.addEventListener('DOMContentLoaded', calculateDuration);
+
+    // Предпросмотр встречи
+    function previewAppointment() {
+        const form = document.getElementById('appointmentForm');
+        const formData = new FormData(form);
+
+        // Собираем данные для предпросмотра
+        const previewData = {
+            title: formData.get('title'),
+            appointment_type: document.querySelector('select[name="appointment_type"]').options[
+                document.querySelector('select[name="appointment_type"]').selectedIndex
+            ].text,
+            start_time: formatDateTime(formData.get('start_time')),
+            end_time: formatDateTime(formData.get('end_time')),
+            location: formData.get('location') || 'Не указано',
+            description: formData.get('description') || 'Нет описания',
+            case: document.querySelector('select[name="case"]').options[
+                document.querySelector('select[name="case"]').selectedIndex
+            ].text,
+            client: document.querySelector('select[name="client"]').options[
+                document.querySelector('select[name="client"]').selectedIndex
+            ].text,
+            participants: getSelectedParticipants()
+        };
+
+        // Генерируем HTML для предпросмотра
+        let previewHTML = `
+            <div class="appointment-preview">
+                <h4 class="border-bottom pb-2 mb-3">${previewData.title}</h4>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="fas fa-tag"></i> Тип:</strong>
+                            <span class="badge bg-primary ms-2">${previewData.appointment_type}</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <strong><i class="fas fa-clock"></i> Время:</strong><br>
+                            <span class="text-success">${previewData.start_time}</span> -
+                            <span class="text-danger">${previewData.end_time}</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <strong><i class="fas fa-map-marker-alt"></i> Место:</strong><br>
+                            ${previewData.location}
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="fas fa-folder"></i> Дело:</strong><br>
+                            ${previewData.case || 'Не выбрано'}
+                        </div>
+
+                        <div class="mb-3">
+                            <strong><i class="fas fa-user"></i> Клиент:</strong><br>
+                            ${previewData.client || 'Не выбран'}
+                        </div>
+
+                        <div class="mb-3">
+                            <strong><i class="fas fa-users"></i> Участники:</strong><br>
+                            ${previewData.participants}
+                        </div>
+                    </div>
+                </div>
+
+                ${previewData.description !== 'Нет описания' ? `
+                <div class="mt-3">
+                    <strong><i class="fas fa-file-alt"></i> Описание:</strong>
+                    <div class="card card-body bg-light mt-2">
+                        ${previewData.description.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+        `;
+
+        document.getElementById('previewContent').innerHTML = previewHTML;
+
+        // Показываем модальное окно
+        const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+        modal.show();
+    }
+
+    // Вспомогательные функции
+    function formatDateTime(datetimeStr) {
+        if (!datetimeStr) return 'Не указано';
+
+        const date = new Date(datetimeStr);
+        return date.toLocaleDateString('ru-RU', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    function getSelectedParticipants() {
+        const checkboxes = document.querySelectorAll('input[name="participants"]:checked');
+        if (checkboxes.length === 0) return 'Не выбраны';
+
+        return Array.from(checkboxes)
+            .map(cb => {
+                const label = document.querySelector(`label[for="${cb.id}"]`);
+                return label ? label.textContent.trim() : '';
+            })
+            .filter(name => name)
+            .join(', ');
+    }
+
+    // Устанавливаем минимальное время начала на текущее время
+    document.addEventListener('DOMContentLoaded', function() {
+        const now = new Date();
+        const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+            .toISOString()
+            .slice(0, 16);
+
+        const startInput = document.querySelector('input[name="start_time"]');
+        if (!startInput.value) {
+            startInput.value = localDateTime;
+            startInput.min = localDateTime;
+        }
+
+        const endInput = document.querySelector('input[name="end_time"]');
+        if (!endInput.value) {
+            const endTime = new Date(now.getTime() + 60 * 60 * 1000); // +1 час
+            const endDateTime = new Date(endTime.getTime() - endTime.getTimezoneOffset() * 60000)
+                .toISOString()
+                .slice(0, 16);
+            endInput.value = endDateTime;
+            endInput.min = localDateTime;
+        }
+
+        // Обновляем расчет продолжительности
+        calculateDuration();
+    });
+</script>
+
+<!-- Bootstrap JS для модальных окон -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}

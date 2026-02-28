@@ -1,0 +1,302 @@
+{% extends 'client_portal/base.html' %}
+
+{% block title %}Консультация юриста{% endblock %}
+
+{% block content %}
+<!-- Заголовок -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto text-center">
+                <h1 class="display-5 fw-bold mb-3">Консультация юриста</h1>
+                <p class="lead text-muted">Заполните форму и наш специалист свяжется с вами для бесплатной первичной консультации</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Форма консультации -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4 p-md-5">
+                        <div class="text-center mb-4">
+                            <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                                <i class="fas fa-headset fa-2x"></i>
+                            </div>
+                            <h3>Заявка на консультацию</h3>
+                            <p class="text-muted">Заполните форму ниже и мы свяжемся с вами в течение 15 минут</p>
+                        </div>
+                        
+                        <form method="post">
+                            {% csrf_token %}
+                            
+                            <!-- Личные данные -->
+                            <div class="mb-4">
+                                <h5 class="mb-3 border-bottom pb-2">Личные данные</h5>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_full_name" class="form-label">ФИО *</label>
+                                        {{ form.full_name }}
+                                        {% if form.full_name.errors %}
+                                            <div class="text-danger small">{{ form.full_name.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_phone" class="form-label">Телефон *</label>
+                                        {{ form.phone }}
+                                        {% if form.phone.errors %}
+                                            <div class="text-danger small">{{ form.phone.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_email" class="form-label">Email *</label>
+                                        {{ form.email }}
+                                        {% if form.email.errors %}
+                                            <div class="text-danger small">{{ form.email.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_preferred_time" class="form-label">Удобное время для звонка</label>
+                                        {{ form.preferred_time }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Информация о деле -->
+                            <div class="mb-4">
+                                <h5 class="mb-3 border-bottom pb-2">Информация о деле</h5>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_case_type" class="form-label">Тип дела *</label>
+                                        {{ form.case_type }}
+                                        {% if form.case_type.errors %}
+                                            <div class="text-danger small">{{ form.case_type.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="id_description" class="form-label">Описание ситуации *</label>
+                                    {{ form.description }}
+                                    {% if form.description.errors %}
+                                        <div class="text-danger small">{{ form.description.errors }}</div>
+                                    {% endif %}
+                                    <div class="form-text">Опишите вашу ситуацию максимально подробно</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Соглашения -->
+                            <div class="mb-4">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="agreePrivacy" required>
+                                    <label class="form-check-label" for="agreePrivacy">
+                                        Я согласен на обработку персональных данных
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="agreeConsultation">
+                                    <label class="form-check-label" for="agreeConsultation">
+                                        Я хочу получать информацию о новых услугах и акциях
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <!-- Кнопки -->
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                                <button type="submit" class="btn btn-primary btn-lg px-5">
+                                    <i class="fas fa-paper-plane me-2"></i>Отправить заявку
+                                </button>
+                                <a href="tel:+74951234567" class="btn btn-outline-primary btn-lg px-5">
+                                    <i class="fas fa-phone me-2"></i>Позвонить сейчас
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Преимущества консультации -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Почему стоит обратиться к нам</h2>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="text-center p-4">
+                    <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-4" style="width: 70px; height: 70px;">
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                    <h4>Быстро</h4>
+                    <p class="text-muted">Свяжемся с вами в течение 15 минут после получения заявки</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="text-center p-4">
+                    <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-4" style="width: 70px; height: 70px;">
+                        <i class="fas fa-comments fa-2x"></i>
+                    </div>
+                    <h4>Бесплатно</h4>
+                    <p class="text-muted">Первичная консультация абсолютно бесплатна и ни к чему не обязывает</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="text-center p-4">
+                    <div class="bg-warning text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-4" style="width: 70px; height: 70px;">
+                        <i class="fas fa-user-tie fa-2x"></i>
+                    </div>
+                    <h4>Профессионально</h4>
+                    <p class="text-muted">Консультацию проводят опытные юристы с практикой более 10 лет</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Процесс консультации -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">Как проходит консультация</h2>
+        <div class="row">
+            <div class="col-md-3 mb-4">
+                <div class="text-center">
+                    <div class="position-relative mb-4">
+                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <span class="h4 mb-0">1</span>
+                        </div>
+                    </div>
+                    <h5>Заявка</h5>
+                    <p class="text-muted small">Вы оставляете заявку на сайте или звоните по телефону</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="text-center">
+                    <div class="position-relative mb-4">
+                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <span class="h4 mb-0">2</span>
+                        </div>
+                    </div>
+                    <h5>Обработка</h5>
+                    <p class="text-muted small">Менеджер связывается с вами для уточнения деталей</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="text-center">
+                    <div class="position-relative mb-4">
+                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <span class="h4 mb-0">3</span>
+                        </div>
+                    </div>
+                    <h5>Консультация</h5>
+                    <p class="text-muted small">Юрист проводит бесплатную консультацию</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="text-center">
+                    <div class="position-relative mb-4">
+                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <span class="h4 mb-0">4</span>
+                        </div>
+                    </div>
+                    <h5>Решение</h5>
+                    <p class="text-muted small">Вы получаете план действий и предложение по сотрудничеству</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Частые вопросы о консультации</h2>
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <div class="accordion" id="consultationFaq">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                Консультация действительно бесплатная?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#consultationFaq">
+                            <div class="accordion-body">
+                                Да, первичная консультация абсолютно бесплатна. В течение 30 минут наш юрист анализирует вашу ситуацию и предлагает возможные варианты решения. Никаких обязательств после консультации у вас не возникает.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                Нужно ли приносить документы на консультацию?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#consultationFaq">
+                            <div class="accordion-body">
+                                Для первичной консультации документы не обязательны. Вы можете просто описать ситуацию. Если потребуется изучение документов, юрист скажет об этом и назначит следующую встречу.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                Можно ли получить консультацию онлайн?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#consultationFaq">
+                            <div class="accordion-body">
+                                Да, мы предоставляем консультации онлайн через Zoom, Skype или WhatsApp. Выберите удобный способ связи при заполнении заявки.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="py-5 bg-primary text-white">
+    <div class="container text-center">
+        <h2 class="mb-3">Не откладывайте решение проблемы!</h2>
+        <p class="lead mb-4">Чем раньше вы обратитесь за помощью, тем больше шансов на успешное решение</p>
+        <a href="#consultationForm" class="btn btn-light btn-lg px-5">
+            <i class="fas fa-headset me-2"></i>Записаться на консультацию
+        </a>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Прокрутка к форме
+        $('a[href="#consultationForm"]').click(function(e) {
+            e.preventDefault();
+            $('html, body').animate({
+                scrollTop: $('form').offset().top - 100
+            }, 500);
+        });
+        
+        // Маска для телефона
+        $('#id_phone').on('input', function() {
+            var phone = $(this).val().replace(/\D/g, '');
+            if (phone.length > 0) {
+                phone = phone.match(/(\d{0,1})(\d{0,3})(\d{0,3})(\d{0,2})(\d{0,2})/);
+                $(this).val(
+                    (phone[1] ? '+7 ' : '') + 
+                    (phone[2] ? '(' + phone[2] : '') + 
+                    (phone[3] ? ') ' + phone[3] : '') + 
+                    (phone[4] ? '-' + phone[4] : '') + 
+                    (phone[5] ? '-' + phone[5] : '')
+                );
+            }
+        });
+    });
+</script>
+{% endblock %}

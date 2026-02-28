@@ -1,0 +1,91 @@
+<!-- client_portal/templates/client_portal/partials/sidebar.html -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-3">
+        <!-- Профиль пользователя -->
+        <div class="text-center mb-4">
+            <div class="mb-3">
+                <div class="avatar-circle mx-auto bg-primary text-white d-flex align-items-center justify-content-center"
+                     style="width: 80px; height: 80px; border-radius: 50%; font-size: 32px; font-weight: bold;">
+                    {{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}
+                </div>
+            </div>
+            <h5 class="mb-1">{{ request.user.get_full_name|default:request.user.username }}</h5>
+            <p class="text-muted small mb-0">Клиент</p>
+        </div>
+
+        <!-- Меню навигации -->
+        <div class="nav flex-column">
+            <a href="{% url 'client_dashboard' %}"
+               class="nav-link py-2 px-3 mb-1 rounded {% if request.resolver_match.url_name == 'client_dashboard' %}active bg-primary text-white{% else %}text-dark{% endif %}">
+                <i class="fas fa-tachometer-alt me-2"></i>Личный кабинет
+            </a>
+
+            <a href="{% url 'client_cases' %}"
+               class="nav-link py-2 px-3 mb-1 rounded {% if 'cases' in request.path %}active bg-primary text-white{% else %}text-dark{% endif %}">
+                <i class="fas fa-folder me-2"></i>Мои дела
+            </a>
+
+            <a href="{% url 'client_documents' %}"
+               class="nav-link py-2 px-3 mb-1 rounded {% if 'documents' in request.path %}active bg-primary text-white{% else %}text-dark{% endif %}">
+                <i class="fas fa-file-alt me-2"></i>Документы
+            </a>
+
+            <a href="{% url 'client_invoices' %}"
+               class="nav-link py-2 px-3 mb-1 rounded {% if 'invoices' in request.path %}active bg-primary text-white{% else %}text-dark{% endif %}">
+                <i class="fas fa-receipt me-2"></i>Счета
+            </a>
+
+            <a href="{% url 'client_messages' %}"
+               class="nav-link py-2 px-3 mb-1 rounded {% if 'messages' in request.path %}active bg-primary text-white{% else %}text-dark{% endif %}">
+                <i class="fas fa-comments me-2"></i>Сообщения
+            </a>
+
+            <a href="{% url 'client_profile' %}"
+               class="nav-link py-2 px-3 mb-1 rounded {% if 'profile' in request.path %}active bg-primary text-white{% else %}text-dark{% endif %}">
+                <i class="fas fa-user me-2"></i>Профиль
+            </a>
+
+            <hr class="my-3">
+
+            <!-- Быстрые действия -->
+            <div class="mb-3">
+                <h6 class="text-muted small mb-2">Быстрые действия</h6>
+                <a href="{% url 'consultation' %}" class="btn btn-sm btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-calendar-plus me-1"></i>Консультация
+                </a>
+                <a href="#" class="btn btn-sm btn-outline-success w-100 mb-2">
+                    <i class="fas fa-upload me-1"></i>Загрузить документ
+                </a>
+                <a href="#" class="btn btn-sm btn-outline-info w-100">
+                    <i class="fas fa-question-circle me-1"></i>Помощь
+                </a>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Статистика -->
+            <div class="mb-3">
+                <h6 class="text-muted small mb-2">Статистика</h6>
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Активные дела:</span>
+                    <span class="fw-bold">5</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Новые сообщения:</span>
+                    <span class="fw-bold">3</span>
+                </div>
+                <div class="d-flex justify-content-between small">
+                    <span>Неоплаченные счета:</span>
+                    <span class="fw-bold text-danger">2</span>
+                </div>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Выход -->
+            <a href="{% url 'logout' %}" class="btn btn-sm btn-outline-danger w-100">
+                <i class="fas fa-sign-out-alt me-1"></i>Выйти
+            </a>
+        </div>
+    </div>
+</div>

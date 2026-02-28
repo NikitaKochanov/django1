@@ -1,0 +1,256 @@
+{% extends 'client_portal/base.html' %}
+
+{% block title %}Контакты - Юридическая помощь{% endblock %}
+
+{% block content %}
+<!-- Заголовок -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto text-center">
+                <h1 class="display-5 fw-bold mb-3">Контакты</h1>
+                <p class="lead text-muted">Свяжитесь с нами удобным для вас способом. Мы всегда готовы помочь!</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Контактная информация -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4 mb-5 mb-lg-0">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <h3 class="mb-4">Контактная информация</h3>
+                        <div class="mb-4">
+                            <h5 class="mb-3"><i class="fas fa-map-marker-alt text-primary me-2"></i>Адрес</h5>
+                            <p class="text-muted">{{ contacts.address }}</p>
+                            <a href="#" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-map me-1"></i>Посмотреть на карте
+                            </a>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5 class="mb-3"><i class="fas fa-phone text-primary me-2"></i>Телефоны</h5>
+                            <p class="mb-1">
+                                <strong>Общий:</strong> 
+                                <a href="tel:{{ contacts.phone|cut:' '|cut:'('|cut:')'|cut:'-' }}" class="text-decoration-none">
+                                    {{ contacts.phone }}
+                                </a>
+                            </p>
+                            <p class="mb-0">
+                                <strong>WhatsApp:</strong> 
+                                <a href="https://wa.me/{{ contacts.phone|cut:' '|cut:'('|cut:')'|cut:'-'|cut:'+' }}" class="text-decoration-none">
+                                    {{ contacts.phone }}
+                                </a>
+                            </p>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5 class="mb-3"><i class="fas fa-envelope text-primary me-2"></i>Электронная почта</h5>
+                            <p class="mb-1">
+                                <strong>Общие вопросы:</strong> 
+                                <a href="mailto:{{ contacts.email }}" class="text-decoration-none">{{ contacts.email }}</a>
+                            </p>
+                            <p class="mb-0">
+                                <strong>Юридические вопросы:</strong> 
+                                <a href="mailto:lawyer@jurist-help.ru" class="text-decoration-none">lawyer@jurist-help.ru</a>
+                            </p>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5 class="mb-3"><i class="fas fa-clock text-primary me-2"></i>Режим работы</h5>
+                            <p class="text-muted mb-0">{{ contacts.work_hours }}</p>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5 class="mb-3"><i class="fas fa-share-alt text-primary me-2"></i>Социальные сети</h5>
+                            <div class="d-flex gap-3">
+                                <a href="#" class="text-primary"><i class="fab fa-vk fa-2x"></i></a>
+                                <a href="#" class="text-primary"><i class="fab fa-telegram fa-2x"></i></a>
+                                <a href="#" class="text-primary"><i class="fab fa-whatsapp fa-2x"></i></a>
+                                <a href="#" class="text-primary"><i class="fab fa-youtube fa-2x"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h3 class="mb-4">Напишите нам</h3>
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="name" class="form-label">Ваше имя *</label>
+                                    <input type="text" class="form-control" id="name" name="name" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="email" class="form-label">Email *</label>
+                                    <input type="email" class="form-control" id="email" name="email" required>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="phone" class="form-label">Телефон</label>
+                                    <input type="tel" class="form-control" id="phone" name="phone">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="subject" class="form-label">Тема *</label>
+                                    <select class="form-select" id="subject" name="subject" required>
+                                        <option value="" selected disabled>Выберите тему</option>
+                                        <option value="consultation">Консультация</option>
+                                        <option value="case">Вопрос по делу</option>
+                                        <option value="documents">Документы</option>
+                                        <option value="payment">Оплата</option>
+                                        <option value="other">Другое</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="message" class="form-label">Сообщение *</label>
+                                <textarea class="form-control" id="message" name="message" rows="5" required placeholder="Опишите вашу ситуацию или вопрос..."></textarea>
+                            </div>
+                            
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="agree" name="agree" required>
+                                <label class="form-check-label" for="agree">
+                                    Я согласен на обработку персональных данных
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-paper-plane me-2"></i>Отправить сообщение
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Карта -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Как нас найти</h2>
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="ratio ratio-16x9">
+                            <div id="map" class="rounded" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                                <div class="d-flex justify-content-center align-items-center h-100">
+                                    <div class="text-center">
+                                        <i class="fas fa-map-marked-alt fa-5x text-primary mb-3"></i>
+                                        <h4>Адрес: {{ contacts.address }}</h4>
+                                        <p class="text-muted">Метро: Тверская, Пушкинская, Чеховская</p>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="fas fa-directions me-2"></i>Построить маршрут
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ по контактам -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">Частые вопросы</h2>
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <div class="accordion" id="contactFaq">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                Как добраться до офиса?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#contactFaq">
+                            <div class="accordion-body">
+                                Наш офис находится в центре Москвы, в 5 минутах ходьбы от станций метро "Тверская", "Пушкинская" и "Чеховская". Вход со стороны ул. Тверской, 3-й этаж, офис 305.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                Нужна ли предварительная запись?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#contactFaq">
+                            <div class="accordion-body">
+                                Да, для посещения офиса требуется предварительная запись по телефону или через форму на сайте. Это необходимо для того, чтобы наш специалист мог подготовиться к встрече.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                Работаете ли вы в выходные дни?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#contactFaq">
+                            <div class="accordion-body">
+                                По субботам мы работаем с 10:00 до 15:00. Воскресенье - выходной. Для экстренных случаев доступен телефон дежурного юриста.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="py-5 bg-primary text-white">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h2 class="mb-3">Остались вопросы?</h2>
+                <p class="lead mb-0">Позвоните нам или напишите в WhatsApp - мы ответим в течение 15 минут!</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="tel:{{ contacts.phone|cut:' '|cut:'('|cut:')'|cut:'-' }}" class="btn btn-light btn-lg me-2">
+                    <i class="fas fa-phone me-2"></i>Позвонить
+                </a>
+                <a href="https://wa.me/{{ contacts.phone|cut:' '|cut:'('|cut:')'|cut:'-'|cut:'+' }}" class="btn btn-outline-light btn-lg">
+                    <i class="fab fa-whatsapp me-2"></i>WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Маска для телефона
+        $('#phone').on('input', function() {
+            var phone = $(this).val().replace(/\D/g, '');
+            if (phone.length > 0) {
+                phone = phone.match(/(\d{0,1})(\d{0,3})(\d{0,3})(\d{0,2})(\d{0,2})/);
+                $(this).val(
+                    (phone[1] ? '+7 ' : '') + 
+                    (phone[2] ? '(' + phone[2] : '') + 
+                    (phone[3] ? ') ' + phone[3] : '') + 
+                    (phone[4] ? '-' + phone[4] : '') + 
+                    (phone[5] ? '-' + phone[5] : '')
+                );
+            }
+        });
+    });
+</script>
+{% endblock %}

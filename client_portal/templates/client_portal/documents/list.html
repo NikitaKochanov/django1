@@ -1,0 +1,318 @@
+{% extends 'client_portal/base.html' %}
+
+{% block title %}Мои документы{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Сайдбар -->
+        <div class="col-lg-3">
+            {% include 'client_portal/partials/sidebar.html' %}
+        </div>
+
+        <!-- Основной контент -->
+        <div class="col-lg-9">
+            <!-- Заголовок и фильтры -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h4 class="mb-1">Мои документы</h4>
+                            <p class="text-muted mb-0">Всего документов: {{ documents.count }}</p>
+                        </div>
+                        <div>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                                <i class="fas fa-upload me-2"></i>Загрузить документ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Фильтры и поиск -->
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Тип документа</label>
+                            <select name="type" class="form-select" onchange="this.form.submit()">
+                                <option value="">Все типы</option>
+                                <option value="contract" {% if doc_type == 'contract' %}selected{% endif %}>Договор</option>
+                                <option value="claim" {% if doc_type == 'claim' %}selected{% endif %}>Исковое заявление</option>
+                                <option value="response" {% if doc_type == 'response' %}selected{% endif %}>Ответ на иск</option>
+                                <option value="motion" {% if doc_type == 'motion' %}selected{% endif %}>Ходатайство</option>
+                                <option value="evidence" {% if doc_type == 'evidence' %}selected{% endif %}>Доказательство</option>
+                                <option value="court_decision" {% if doc_type == 'court_decision' %}selected{% endif %}>Судебное решение</option>
+                                <option value="correspondence" {% if doc_type == 'correspondence' %}selected{% endif %}>Переписка</option>
+                                <option value="other" {% if doc_type == 'other' %}selected{% endif %}>Другое</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Поиск</label>
+                            <div class="input-group">
+                                <input type="text" name="search" class="form-control"
+                                       placeholder="Поиск по названию, описанию..."
+                                       value="{{ search_query }}">
+                                <button class="btn btn-outline-primary" type="submit">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                                {% if search_query or doc_type %}
+                                <a href="{% url 'client_documents' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <a href="{% url 'client_documents' %}" class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-redo me-2"></i>Сбросить
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Список документов -->
+            {% if documents %}
+            <div class="row">
+                {% for document in documents %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <span class="badge bg-info mb-2">
+                                        {{ document.get_document_type_display }}
+                                    </span>
+                                    <h5 class="card-title mb-1">{{ document.title|truncatechars:40 }}</h5>
+                                    {% if document.case %}
+                                    <p class="text-muted small mb-2">
+                                        <i class="fas fa-folder me-1"></i>{{ document.case.title|truncatechars:30 }}
+                                    </p>
+                                    {% endif %}
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button"
+                                            data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item" href="{{ document.file.url }}" target="_blank">
+                                                <i class="fas fa-eye me-2"></i>Просмотреть
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ document.file.url }}" download>
+                                                <i class="fas fa-download me-2"></i>Скачать
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#">
+                                                <i class="fas fa-share me-2"></i>Поделиться
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <p class="card-text small text-muted mb-3">
+                                {{ document.description|truncatechars:100|default:"Описание отсутствует" }}
+                            </p>
+
+                            <div class="mb-3">
+                                <div class="d-flex align-items-center small text-muted">
+                                    <i class="fas fa-file me-2"></i>
+                                    <span>
+                                        {% if document.file.name|lower|slice:"-4:" == ".pdf" %}
+                                            PDF документ
+                                        {% elif document.file.name|lower|slice:"-4:" == ".doc" or document.file.name|lower|slice:"-5:" == ".docx" %}
+                                            Word документ
+                                        {% elif document.file.name|lower|slice:"-4:" == ".jpg" or document.file.name|lower|slice:"-5:" == ".jpeg" or document.file.name|lower|slice:"-4:" == ".png" %}
+                                            Изображение
+                                        {% else %}
+                                            Документ
+                                        {% endif %}
+                                        • {{ document.file.size|filesizeformat }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="small text-muted">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    {{ document.created_at|date:"d.m.Y" }}
+                                </div>
+                                <a href="{{ document.file.url }}" download class="btn btn-sm btn-primary">
+                                    <i class="fas fa-download me-1"></i>Скачать
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Пагинация -->
+            {% if documents.has_other_pages %}
+            <nav aria-label="Навигация по страницам">
+                <ul class="pagination justify-content-center">
+                    {% if documents.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ documents.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if doc_type %}&type={{ doc_type }}{% endif %}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in documents.paginator.page_range %}
+                        {% if documents.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > documents.number|add:'-3' and num < documents.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if doc_type %}&type={{ doc_type }}{% endif %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if documents.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ documents.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if doc_type %}&type={{ doc_type }}{% endif %}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <!-- Сообщение, если документов нет -->
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-file-alt fa-4x text-muted"></i>
+                </div>
+                <h5 class="mb-3">У вас пока нет документов</h5>
+                <p class="text-muted mb-4">
+                    {% if search_query or doc_type %}
+                        По вашему запросу ничего не найдено. Попробуйте изменить параметры поиска.
+                    {% else %}
+                        Загрузите свой первый документ для хранения и обмена с юристом.
+                    {% endif %}
+                </p>
+                <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                    <i class="fas fa-upload me-2"></i>Загрузить документ
+                </button>
+            </div>
+            {% endif %}
+
+            <!-- Статистика (исправленная) -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Статистика документов</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 text-center mb-3">
+                            <div class="display-6 fw-bold text-primary">
+                                {{ documents.count }}
+                            </div>
+                            <p class="text-muted small mb-0">Всего документов</p>
+                        </div>
+                        <div class="col-md-3 text-center mb-3">
+                            <div class="display-6 fw-bold text-danger">
+                                {{ pdf_count|default:0 }}
+                            </div>
+                            <p class="text-muted small mb-0">PDF документов</p>
+                        </div>
+                        <div class="col-md-3 text-center mb-3">
+                            <div class="display-6 fw-bold text-primary">
+                                {{ word_count|default:0 }}
+                            </div>
+                            <p class="text-muted small mb-0">Word документов</p>
+                        </div>
+                        <div class="col-md-3 text-center mb-3">
+                            <div class="display-6 fw-bold text-success">
+                                {{ recent_documents_count|default:0 }}
+                            </div>
+                            <p class="text-muted small mb-0">Загружено за месяц</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно загрузки -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Загрузка документа</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="uploadForm" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="documentTitle" class="form-label">Название документа</label>
+                        <input type="text" class="form-control" id="documentTitle" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="documentType" class="form-label">Тип документа</label>
+                        <select class="form-select" id="documentType">
+                            <option value="other">Выберите тип</option>
+                            <option value="contract">Договор</option>
+                            <option value="claim">Исковое заявление</option>
+                            <option value="response">Ответ на иск</option>
+                            <option value="motion">Ходатайство</option>
+                            <option value="evidence">Доказательство</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="documentFile" class="form-label">Файл</label>
+                        <input type="file" class="form-control" id="documentFile" required accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                    </div>
+                    <div class="mb-3">
+                        <label for="documentDescription" class="form-label">Описание</label>
+                        <textarea class="form-control" id="documentDescription" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="submit" form="uploadForm" class="btn btn-primary">Загрузить</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Автосабмит формы при изменении типа
+        $('select[name="type"]').change(function() {
+            $(this).closest('form').submit();
+        });
+
+        // Подсветка карточек при наведении
+        $('.card').hover(
+            function() {
+                $(this).addClass('shadow');
+            },
+            function() {
+                $(this).removeClass('shadow');
+            }
+        );
+
+        // Форматирование размера файла
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+    });
+</script>
+{% endblock %}

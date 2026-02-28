@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="form-container">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label for="{{ form.title.id_for_label }}" class="form-label">Название задачи *</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                    <div class="invalid-feedback d-block">{{ form.title.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.case.id_for_label }}" class="form-label">Дело</label>
+                    {{ form.case }}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.assigned_to.id_for_label }}" class="form-label">Ответственный</label>
+                    {{ form.assigned_to }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.priority.id_for_label }}" class="form-label">Приоритет</label>
+                    {{ form.priority }}
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.due_date.id_for_label }}" class="form-label">Срок выполнения</label>
+                    {{ form.due_date }}
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.scheduled_time.id_for_label }}" class="form-label">Запланировано на</label>
+                    {{ form.scheduled_time }}
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="{{ form.description.id_for_label }}" class="form-label">Описание</label>
+                {{ form.description }}
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'task_list' %}" class="btn btn-secondary">Отмена</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Сохранить
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

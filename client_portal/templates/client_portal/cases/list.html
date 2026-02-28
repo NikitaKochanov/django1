@@ -1,0 +1,261 @@
+{% extends 'client_portal/base.html' %}
+
+{% block title %}Мои дела{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Сайдбар -->
+        <div class="col-lg-3">
+            {% include 'client_portal/partials/sidebar.html' %}
+        </div>
+
+        <!-- Основной контент -->
+        <div class="col-lg-9">
+            <!-- Заголовок и фильтры -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h4 class="mb-1">Мои дела</h4>
+                            <p class="text-muted mb-0">Всего дел: {{ cases.count }}</p>
+                        </div>
+                        <div>
+                            <a href="{% url 'consultation' %}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Новое дело
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Фильтры и поиск -->
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Статус</label>
+                            <select name="status" class="form-select" onchange="this.form.submit()">
+                                <option value="">Все статусы</option>
+                                <option value="new" {% if status_filter == 'new' %}selected{% endif %}>Новые</option>
+                                <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>В процессе</option>
+                                <option value="awaiting_documents" {% if status_filter == 'awaiting_documents' %}selected{% endif %}>Ожидание документов</option>
+                                <option value="in_court" {% if status_filter == 'in_court' %}selected{% endif %}>В суде</option>
+                                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Завершено</option>
+                                <option value="archived" {% if status_filter == 'archived' %}selected{% endif %}>В архиве</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Поиск</label>
+                            <div class="input-group">
+                                <input type="text" name="search" class="form-control"
+                                       placeholder="Поиск по названию, номеру дела..."
+                                       value="{{ search_query }}">
+                                <button class="btn btn-outline-primary" type="submit">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                                {% if search_query or status_filter %}
+                                <a href="{% url 'client_cases' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <a href="{% url 'client_cases' %}" class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-redo me-2"></i>Сбросить
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Список дел -->
+            {% if cases %}
+            <div class="row">
+                {% for case in cases %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <span class="badge bg-{% if case.status == 'new' %}info{% elif case.status == 'in_progress' %}warning{% elif case.status == 'in_court' %}danger{% elif case.status == 'completed' %}success{% else %}secondary{% endif %} mb-2">
+                                        {{ case.get_status_display }}
+                                    </span>
+                                    <h5 class="card-title mb-1">{{ case.title|truncatechars:40 }}</h5>
+                                    {% if case.case_number %}
+                                    <p class="text-muted small mb-2">
+                                        <i class="fas fa-hashtag me-1"></i>{{ case.case_number }}
+                                    </p>
+                                    {% endif %}
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button"
+                                            data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item" href="{% url 'client_case_detail' case.pk %}">
+                                                <i class="fas fa-eye me-2"></i>Подробнее
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#">
+                                                <i class="fas fa-download me-2"></i>Документы
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#">
+                                                <i class="fas fa-envelope me-2"></i>Написать юристу
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <p class="card-text small text-muted mb-3">
+                                {{ case.description|truncatechars:100|default:"Описание отсутствует" }}
+                            </p>
+
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1">
+                                    <span>Прогресс</span>
+                                    <span>
+                                        {% if case.status == 'new' %}20%
+                                        {% elif case.status == 'in_progress' %}50%
+                                        {% elif case.status == 'in_court' %}75%
+                                        {% elif case.status == 'completed' %}100%
+                                        {% else %}30%{% endif %}
+                                    </span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    {% if case.status == 'new' %}
+                                        <div class="progress-bar bg-info" style="width: 20%"></div>
+                                    {% elif case.status == 'in_progress' %}
+                                        <div class="progress-bar bg-warning" style="width: 50%"></div>
+                                    {% elif case.status == 'in_court' %}
+                                        <div class="progress-bar bg-danger" style="width: 75%"></div>
+                                    {% elif case.status == 'completed' %}
+                                        <div class="progress-bar bg-success" style="width: 100%"></div>
+                                    {% else %}
+                                        <div class="progress-bar bg-secondary" style="width: 30%"></div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="small">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    {{ case.created_at|date:"d.m.Y" }}
+                                </div>
+                                <a href="{% url 'client_case_detail' case.pk %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-arrow-right me-1"></i>Открыть
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Пагинация -->
+            {% if cases.has_other_pages %}
+            <nav aria-label="Навигация по страницам">
+                <ul class="pagination justify-content-center">
+                    {% if cases.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ cases.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in cases.paginator.page_range %}
+                        {% if cases.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > cases.number|add:'-3' and num < cases.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if cases.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ cases.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <!-- Сообщение, если дел нет -->
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-folder-open fa-4x text-muted"></i>
+                </div>
+                <h5 class="mb-3">У вас пока нет дел</h5>
+                <p class="text-muted mb-4">
+                    {% if search_query or status_filter %}
+                        По вашему запросу ничего не найдено. Попробуйте изменить параметры поиска.
+                    {% else %}
+                        Начните с консультации с нашим юристом, чтобы открыть первое дело.
+                    {% endif %}
+                </p>
+                <a href="{% url 'consultation' %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-calendar-check me-2"></i>Записаться на консультацию
+                </a>
+            </div>
+            {% endif %}
+
+            <!-- Статистика -->
+            <div class="row">
+    <div class="col-md-3 text-center mb-3">
+        <div class="display-6 fw-bold text-primary">
+            {{ total_cases }}
+        </div>
+        <p class="text-muted small mb-0">Всего дел</p>
+    </div>
+    <div class="col-md-3 text-center mb-3">
+        <div class="display-6 fw-bold text-warning">
+            {{ in_progress_count }}
+        </div>
+        <p class="text-muted small mb-0">В процессе</p>
+    </div>
+    <div class="col-md-3 text-center mb-3">
+        <div class="display-6 fw-bold text-danger">
+            {{ in_court_count }}
+        </div>
+        <p class="text-muted small mb-0">В суде</p>
+    </div>
+    <div class="col-md-3 text-center mb-3">
+        <div class="display-6 fw-bold text-success">
+            {{ completed_count }}
+        </div>
+        <p class="text-muted small mb-0">Завершено</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Автосабмит формы при изменении статуса
+        $('select[name="status"]').change(function() {
+            $(this).closest('form').submit();
+        });
+
+        // Подсветка карточек при наведении
+        $('.card').hover(
+            function() {
+                $(this).addClass('shadow');
+            },
+            function() {
+                $(this).removeClass('shadow');
+            }
+        );
+    });
+</script>
+{% endblock %}

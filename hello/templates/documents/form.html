@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="form-container">
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label for="{{ form.title.id_for_label }}" class="form-label">Название документа *</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                    <div class="invalid-feedback d-block">{{ form.title.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.document_type.id_for_label }}" class="form-label">Тип документа</label>
+                    {{ form.document_type }}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.version.id_for_label }}" class="form-label">Версия</label>
+                    {{ form.version }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.client.id_for_label }}" class="form-label">Клиент</label>
+                    {{ form.client }}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.case.id_for_label }}" class="form-label">Дело</label>
+                    {{ form.case }}
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="{{ form.file.id_for_label }}" class="form-label">Файл *</label>
+                {{ form.file }}
+                {% if form.file.errors %}
+                <div class="invalid-feedback d-block">{{ form.file.errors }}</div>
+                {% endif %}
+                <small class="text-muted">Поддерживаемые форматы: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG (макс. 10 МБ)</small>
+            </div>
+
+            <div class="mb-3">
+                <label for="{{ form.description.id_for_label }}" class="form-label">Описание</label>
+                {{ form.description }}
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'document_list' %}" class="btn btn-secondary">Отмена</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-upload"></i> Загрузить
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

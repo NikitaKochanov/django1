@@ -1,0 +1,503 @@
+{% extends 'client_portal/base.html' %}
+
+{% block title %}Сообщения{% endblock %}
+
+{% block extra_css %}
+<style>
+    .message-card {
+        transition: transform 0.3s;
+        border-left: 4px solid #007bff;
+    }
+    .message-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .message-card.unread {
+        border-left-color: #dc3545;
+        background-color: rgba(220, 53, 69, 0.05);
+    }
+    .message-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+    .message-content {
+        max-height: 100px;
+        overflow: hidden;
+        position: relative;
+    }
+    .message-content::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 20px;
+        background: linear-gradient(transparent, white);
+    }
+    .chat-container {
+        height: 500px;
+        overflow-y: auto;
+    }
+    .message-bubble {
+        max-width: 70%;
+        border-radius: 15px;
+        padding: 10px 15px;
+        margin-bottom: 10px;
+        position: relative;
+    }
+    .message-bubble.sent {
+        background-color: #007bff;
+        color: white;
+        margin-left: auto;
+    }
+    .message-bubble.received {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Сайдбар -->
+        <div class="col-lg-3">
+            {% include 'client_portal/partials/sidebar.html' %}
+        </div>
+
+        <!-- Основной контент -->
+        <div class="col-lg-9">
+            <!-- Заголовок -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="mb-1">Сообщения</h4>
+                    <p class="text-muted mb-0">Общение с вашими юристами</p>
+                </div>
+                <div>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newMessageModal">
+                        <i class="fas fa-plus me-2"></i>Новое сообщение
+                    </button>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Список чатов -->
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-white">
+                            <div class="input-group">
+                                <input type="text" class="form-control" placeholder="Поиск сообщений...">
+                                <button class="btn btn-outline-secondary" type="button">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body p-0" style="max-height: 600px; overflow-y: auto;">
+                            {% if messages %}
+                            <div class="list-group list-group-flush">
+                                {% regroup messages by case as case_list %}
+                                {% for case in case_list %}
+                                <div class="list-group-item border-bottom">
+                                    <h6 class="mb-2">
+                                        <i class="fas fa-folder text-primary me-2"></i>
+                                        {{ case.grouper.title|truncatechars:30 }}
+                                    </h6>
+                                    {% for message in case.list|slice:":1" %}
+                                    <div class="d-flex align-items-start {% if not message.is_read %}unread{% endif %}"
+                                         onclick="loadChat({{ case.grouper.id }})" style="cursor: pointer;">
+                                        <div class="flex-shrink-0">
+                                            <div class="message-avatar bg-primary text-white me-3">
+                                                {% if message.sender == request.user %}
+                                                    <i class="fas fa-user"></i>
+                                                {% else %}
+                                                    <i class="fas fa-user-tie"></i>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                                <strong>
+                                                    {% if message.sender == request.user %}
+                                                        Вы
+                                                    {% else %}
+                                                        {{ message.sender.get_full_name|default:message.sender.username }}
+                                                    {% endif %}
+                                                </strong>
+                                                <small class="text-muted">{{ message.created_at|timesince }} назад</small>
+                                            </div>
+                                            <p class="mb-1 message-content">
+                                                {{ message.message|truncatechars:60 }}
+                                            </p>
+                                            {% if not message.is_read and message.sender != request.user %}
+                                            <span class="badge bg-danger">Новое</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="text-center py-5">
+                                <i class="fas fa-comments fa-4x text-muted mb-3"></i>
+                                <h5>Нет сообщений</h5>
+                                <p class="text-muted">Начните общение с вашим юристом</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Область чата -->
+                <div class="col-md-8">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div id="chatHeader">
+                                    <h5 class="mb-0">Выберите чат</h5>
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary btn-sm" type="button"
+                                            data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <a class="dropdown-item" href="#" id="markAsReadBtn">
+                                                <i class="fas fa-check-double me-2"></i>Отметить как прочитанное
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#">
+                                                <i class="fas fa-print me-2"></i>Распечатать переписку
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item text-danger" href="#">
+                                                <i class="fas fa-trash me-2"></i>Удалить чат
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- История сообщений -->
+                        <div class="card-body p-0">
+                            <div id="chatContainer" class="chat-container p-4">
+                                <div class="text-center py-5">
+                                    <i class="fas fa-comments fa-4x text-muted mb-3"></i>
+                                    <h5>Выберите чат для общения</h5>
+                                    <p class="text-muted">или создайте новое сообщение</p>
+                                </div>
+                            </div>
+
+                            <!-- Форма отправки сообщения -->
+                            <div class="border-top p-3" id="messageFormContainer" style="display: none;">
+                                <form id="messageForm">
+                                    {% csrf_token %}
+                                    <input type="hidden" id="caseId" name="case_id">
+                                    <div class="mb-3">
+                                        <textarea class="form-control" id="messageText" rows="3"
+                                                  placeholder="Введите ваше сообщение..." required></textarea>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <input type="file" id="messageFile" class="d-none"
+                                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                    onclick="document.getElementById('messageFile').click()">
+                                                <i class="fas fa-paperclip"></i>
+                                            </button>
+                                            <small id="fileName" class="text-muted ms-2"></small>
+                                        </div>
+                                        <div>
+                                            <button type="button" class="btn btn-secondary me-2"
+                                                    onclick="clearMessage()">
+                                                Отмена
+                                            </button>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fas fa-paper-plane me-2"></i>Отправить
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно нового сообщения -->
+<div class="modal fade" id="newMessageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Новое сообщение</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newMessageForm">
+                    <div class="mb-3">
+                        <label class="form-label">Кому</label>
+                        <select class="form-select" id="recipientSelect" required>
+                            <option value="" selected disabled>Выберите юриста или дело</option>
+                            <optgroup label="Юристы">
+                                {% for case in request.user.clientprofile.client.cases.all %}
+                                    {% if case.responsible %}
+                                    <option value="user_{{ case.responsible.id }}">
+                                        {{ case.responsible.get_full_name|default:case.responsible.username }}
+                                        ({{ case.title }})
+                                    </option>
+                                    {% endif %}
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="По делам">
+                                {% for case in request.user.clientprofile.client.cases.all %}
+                                <option value="case_{{ case.id }}">
+                                    {{ case.title }} (дело)
+                                </option>
+                                {% endfor %}
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Тема</label>
+                        <input type="text" class="form-control" id="messageSubject" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Сообщение</label>
+                        <textarea class="form-control" id="newMessageText" rows="5" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Прикрепить файл (опционально)</label>
+                        <input type="file" class="form-control" id="newMessageFile">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" onclick="sendNewMessage()">
+                    <i class="fas fa-paper-plane me-2"></i>Отправить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var currentCaseId = null;
+
+    $(document).ready(function() {
+        // Отображение имени файла
+        $('#messageFile').change(function() {
+            var fileName = $(this).val().split('\\').pop();
+            $('#fileName').text(fileName || '');
+        });
+
+        $('#newMessageFile').change(function() {
+            var fileName = $(this).val().split('\\').pop();
+            $('#fileName').text(fileName || '');
+        });
+
+        // Загрузка чата
+        window.loadChat = function(caseId) {
+            currentCaseId = caseId;
+
+            // Обновляем заголовок
+            $.ajax({
+                url: '/api/case/' + caseId + '/',
+                method: 'GET',
+                success: function(data) {
+                    $('#chatHeader').html(`
+                        <div>
+                            <h5 class="mb-0">${data.title}</h5>
+                            <small class="text-muted">
+                                ${data.responsible ? 'Юрист: ' + data.responsible.name : 'Ответственный не назначен'}
+                            </small>
+                        </div>
+                    `);
+                }
+            });
+
+            // Загружаем сообщения
+            $.ajax({
+                url: '/api/case/' + caseId + '/messages/',
+                method: 'GET',
+                success: function(data) {
+                    var chatContainer = $('#chatContainer');
+                    chatContainer.empty();
+
+                    if (data.messages.length > 0) {
+                        data.messages.forEach(function(message) {
+                            var messageClass = message.sender.id === {{ request.user.id }} ? 'sent' : 'received';
+                            var senderName = message.sender.id === {{ request.user.id }} ? 'Вы' : message.sender.name;
+                            var fileHtml = '';
+
+                            if (message.file) {
+                                fileHtml = `
+                                    <div class="mt-2">
+                                        <a href="${message.file}" class="btn btn-sm btn-outline-${messageClass === 'sent' ? 'light' : 'primary'}" download>
+                                            <i class="fas fa-paperclip me-1"></i>
+                                            Прикрепленный файл
+                                        </a>
+                                    </div>
+                                `;
+                            }
+
+                            var messageHtml = `
+                                <div class="d-flex mb-3 ${messageClass === 'sent' ? 'justify-content-end' : ''}">
+                                    <div class="message-bubble ${messageClass}">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <strong>${senderName}</strong>
+                                            <small class="ms-3">${new Date(message.created_at).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'})}</small>
+                                        </div>
+                                        <p class="mb-2">${message.message}</p>
+                                        ${fileHtml}
+                                        ${message.is_read && messageClass === 'sent' ?
+                                            '<small class="text-muted"><i class="fas fa-check-double"></i> Прочитано</small>' :
+                                            messageClass === 'sent' ?
+                                            '<small class="text-muted"><i class="fas fa-check"></i> Отправлено</small>' : ''}
+                                    </div>
+                                </div>
+                            `;
+
+                            chatContainer.append(messageHtml);
+                        });
+
+                        // Прокрутка к низу
+                        chatContainer.scrollTop(chatContainer[0].scrollHeight);
+                    } else {
+                        chatContainer.html(`
+                            <div class="text-center py-5">
+                                <i class="fas fa-comments fa-4x text-muted mb-3"></i>
+                                <h5>Нет сообщений</h5>
+                                <p class="text-muted">Начните общение с вашим юристом</p>
+                            </div>
+                        `);
+                    }
+
+                    // Показываем форму отправки
+                    $('#messageFormContainer').show();
+                    $('#caseId').val(caseId);
+
+                    // Обновляем кнопку "Отметить как прочитанное"
+                    $('#markAsReadBtn').attr('onclick', `markAsRead(${caseId})`);
+                }
+            });
+        };
+
+        // Отправка сообщения
+        $('#messageForm').submit(function(e) {
+            e.preventDefault();
+
+            var formData = new FormData();
+            formData.append('case_id', $('#caseId').val());
+            formData.append('message', $('#messageText').val());
+            formData.append('csrfmiddlewaretoken', $('[name=csrfmiddlewaretoken]').val());
+
+            var fileInput = $('#messageFile')[0];
+            if (fileInput.files.length > 0) {
+                formData.append('file', fileInput.files[0]);
+            }
+
+            $.ajax({
+                url: '/api/messages/send/',
+                method: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(data) {
+                    if (data.success) {
+                        $('#messageText').val('');
+                        $('#messageFile').val('');
+                        $('#fileName').text('');
+                        loadChat(currentCaseId);
+                    }
+                }
+            });
+        });
+
+        // Отправка нового сообщения
+        window.sendNewMessage = function() {
+            var recipient = $('#recipientSelect').val();
+            var subject = $('#messageSubject').val();
+            var message = $('#newMessageText').val();
+            var fileInput = $('#newMessageFile')[0];
+
+            var formData = new FormData();
+            formData.append('recipient', recipient);
+            formData.append('subject', subject);
+            formData.append('message', message);
+            formData.append('csrfmiddlewaretoken', $('[name=csrfmiddlewaretoken]').val());
+
+            if (fileInput.files.length > 0) {
+                formData.append('file', fileInput.files[0]);
+            }
+
+            $.ajax({
+                url: '/api/messages/new/',
+                method: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(data) {
+                    if (data.success) {
+                        $('#newMessageModal').modal('hide');
+                        $('#newMessageForm')[0].reset();
+                        alert('Сообщение отправлено!');
+
+                        // Если сообщение отправлено по делу, загружаем этот чат
+                        if (recipient.startsWith('case_')) {
+                            var caseId = recipient.split('_')[1];
+                            loadChat(caseId);
+                        }
+                    }
+                }
+            });
+        };
+
+        // Отметить как прочитанное
+        window.markAsRead = function(caseId) {
+            $.ajax({
+                url: '/api/case/' + caseId + '/mark-read/',
+                method: 'POST',
+                data: {
+                    csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+                },
+                success: function(data) {
+                    if (data.success) {
+                        alert('Все сообщения отмечены как прочитанные');
+                        loadChat(caseId);
+                    }
+                }
+            });
+        };
+
+        // Очистить форму сообщения
+        window.clearMessage = function() {
+            $('#messageText').val('');
+            $('#messageFile').val('');
+            $('#fileName').text('');
+        };
+
+        // Автообновление сообщений каждые 30 секунд
+        if (currentCaseId) {
+            setInterval(function() {
+                loadChat(currentCaseId);
+            }, 30000);
+        }
+    });
+</script>
+{% endblock %}

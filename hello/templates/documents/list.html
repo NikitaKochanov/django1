@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Документы{% endblock %}
+{% block page_title %}Управление документами{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="table-container">
+        <div class="table-header">
+            <h5 class="table-title">Список документов</h5>
+            <a href="{% url 'document_create' %}" class="btn btn-sm btn-add">
+                <i class="fas fa-upload"></i> Загрузить документ
+            </a>
+        </div>
+        
+        <!-- Фильтры -->
+        <form method="get" class="row g-3 mb-4">
+            <div class="col-md-6">
+                <input type="text" name="search" class="form-control" 
+                       placeholder="Поиск по названию или описанию..." 
+                       value="{{ search_query }}">
+            </div>
+            <div class="col-md-4">
+                <select name="type" class="form-select">
+                    <option value="">Все типы</option>
+                    {% for code, name in document_types %}
+                    <option value="{{ code }}" {% if doc_type == code %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i> Поиск
+                </button>
+            </div>
+        </form>
+        
+        <!-- Таблица -->
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Тип</th>
+                        <th>Клиент/Дело</th>
+                        <th>Загрузил</th>
+                        <th>Дата загрузки</th>
+                        <th>Размер</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in documents %}
+                    <tr>
+                        <td>
+                            <i class="fas fa-file-{% if doc.file.url|lower|slice:'-4:' == '.pdf' %}pdf text-danger
+                               {% elif doc.file.url|lower|slice:'-4:' == '.doc' or doc.file.url|lower|slice:'-5:' == '.docx' %}word text-primary
+                               {% elif doc.file.url|lower|slice:'-4:' == '.xls' or doc.file.url|lower|slice:'-5:' == '.xlsx' %}excel text-success
+                               {% else %}alt text-secondary{% endif %} me-2">
+                            </i>
+                            <a href="{{ doc.file.url }}" target="_blank">{{ doc.title }}</a>
+                        </td>
+                        <td>{{ doc.get_document_type_display }}</td>
+                        <td>
+                            {% if doc.client %}
+                            <a href="{% url 'client_detail' doc.client.pk %}">{{ doc.client }}</a>
+                            {% elif doc.case %}
+                            <a href="{% url 'case_detail' doc.case.pk %}">{{ doc.case.title|truncatechars:30 }}</a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>{{ doc.uploaded_by.get_full_name|default:doc.uploaded_by.username }}</td>
+                        <td>{{ doc.created_at|date:"d.m.Y H:i" }}</td>
+                        <td>
+                            {% if doc.file.size %}
+                                {{ doc.file.size|filesizeformat }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ doc.file.url }}" class="btn btn-outline-success" download>
+                                    <i class="fas fa-download"></i>
+                                </a>
+                                <a href="{% url 'document_delete' doc.pk %}" class="btn btn-outline-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            Документы не найдены
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

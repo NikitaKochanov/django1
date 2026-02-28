@@ -1,0 +1,243 @@
+{% extends 'client_portal/base.html' %}
+
+{% block title %}Юридические услуги{% endblock %}
+
+{% block content %}
+<!-- Заголовок -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto text-center">
+                <h1 class="display-5 fw-bold mb-3">Юридические услуги</h1>
+                <p class="lead text-muted">Полный спектр юридических услуг для физических и юридических лиц</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Все услуги -->
+<section class="py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Наши услуги</h2>
+                    <a href="{% url 'consultation' %}" class="btn btn-primary">
+                        <i class="fas fa-calendar-check me-2"></i>Записаться на консультацию
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            {% for service in services %}
+            <div class="col-md-6 col-lg-4" id="{{ service.title|slugify }}">
+                <div class="card service-card h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start mb-3">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 50px; height: 50px;">
+                                <i class="{{ service.icon }}"></i>
+                            </div>
+                            <div>
+                                <h4 class="card-title mb-1">{{ service.title }}</h4>
+                                <p class="card-text text-muted small">{{ service.description }}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6 class="mb-2">Что включаем:</h6>
+                            <ul class="list-unstyled">
+                                {% for detail in service.details %}
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>{{ detail }}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        
+                        <div class="mt-auto">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-info">от 15 000 ₽</span>
+                                <a href="{% url 'consultation' %}?service={{ service.title|urlencode }}" class="btn btn-sm btn-outline-primary">
+                                    Заказать <i class="fas fa-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Дополнительные услуги -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <h3 class="mb-4">Дополнительные услуги</h3>
+            </div>
+            <div class="col-md-6">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5><i class="fas fa-file-contract text-primary me-2"></i>Правовой анализ договоров</h5>
+                        <p class="text-muted">Проверка договоров на соответствие законодательству, выявление рисков</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5><i class="fas fa-comments text-primary me-2"></i>Юридическое сопровождение</h5>
+                        <p class="text-muted">Полное сопровождение сделок и бизнес-процессов</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Цены -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Стоимость услуг</h2>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card text-center h-100">
+                    <div class="card-header bg-primary text-white py-4">
+                        <h4 class="mb-0">Базовая</h4>
+                    </div>
+                    <div class="card-body py-4">
+                        <h2 class="card-title">от 10 000 ₽</h2>
+                        <p class="text-muted">за услугу</p>
+                        <ul class="list-unstyled mb-4">
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Консультация</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Анализ документов</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Составление иска</li>
+                            <li class="mb-2"><i class="fas fa-times text-muted me-2"></i>Представительство в суде</li>
+                            <li class="mb-2"><i class="fas fa-times text-muted me-2"></i>Апелляция</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-transparent py-3">
+                        <a href="{% url 'consultation' %}" class="btn btn-outline-primary w-100">Выбрать</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card text-center h-100 border-primary shadow">
+                    <div class="card-header bg-primary text-white py-4">
+                        <h4 class="mb-0">Стандарт</h4>
+                        <span class="badge bg-warning mt-2">Популярный</span>
+                    </div>
+                    <div class="card-body py-4">
+                        <h2 class="card-title">от 25 000 ₽</h2>
+                        <p class="text-muted">за дело</p>
+                        <ul class="list-unstyled mb-4">
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Консультация</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Анализ документов</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Составление иска</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Представительство в суде</li>
+                            <li class="mb-2"><i class="fas fa-times text-muted me-2"></i>Апелляция</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-transparent py-3">
+                        <a href="{% url 'consultation' %}" class="btn btn-primary w-100">Выбрать</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card text-center h-100">
+                    <div class="card-header bg-primary text-white py-4">
+                        <h4 class="mb-0">Премиум</h4>
+                    </div>
+                    <div class="card-body py-4">
+                        <h2 class="card-title">от 50 000 ₽</h2>
+                        <p class="text-muted">за комплекс</p>
+                        <ul class="list-unstyled mb-4">
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Консультация</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Анализ документов</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Составление иска</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Представительство в суде</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Апелляция и кассация</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-transparent py-3">
+                        <a href="{% url 'consultation' %}" class="btn btn-outline-primary w-100">Выбрать</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">Частые вопросы</h2>
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <div class="accordion" id="faqAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                Сколько стоит первичная консультация?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Первичная консультация проводится бесплатно. В течение 30 минут мы анализируем вашу ситуацию и предлагаем возможные варианты решения.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                Как долго длится судебный процесс?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Длительность судебного процесса зависит от сложности дела и загруженности суда. В среднем, рассмотрение дела занимает от 2 до 6 месяцев.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                Можно ли вести дело дистанционно?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Да, мы предоставляем полное дистанционное сопровождение. Все документы можно подписать электронной подписью, а судебные заседания проводить онлайн.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="py-5 bg-primary text-white">
+    <div class="container text-center">
+        <h2 class="mb-3">Готовы начать работу?</h2>
+        <p class="lead mb-4">Оставьте заявку и наш юрист свяжется с вами в течение 15 минут</p>
+        <a href="{% url 'consultation' %}" class="btn btn-light btn-lg">
+            <i class="fas fa-paper-plane me-2"></i>Оставить заявку
+        </a>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Автопрокрутка к выбранной услуге из URL
+    $(document).ready(function() {
+        var hash = window.location.hash;
+        if (hash) {
+            $('html, body').animate({
+                scrollTop: $(hash).offset().top - 100
+            }, 500);
+        }
+    });
+</script>
+{% endblock %}

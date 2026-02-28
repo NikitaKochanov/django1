@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Удаление документа{% endblock %}
+{% block page_title %}Удаление документа{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="form-container text-center">
+        <div class="mb-4">
+            <i class="fas fa-exclamation-triangle text-warning" style="font-size: 4rem;"></i>
+        </div>
+
+        <h3 class="mb-3">Подтверждение удаления</h3>
+
+        <p class="lead mb-4">
+            Вы действительно хотите удалить документ<br>
+            <strong>"{{ document.title }}"</strong>?
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{% url 'document_list' %}" class="btn btn-secondary btn-lg">
+                    Отмена
+                </a>
+                <button type="submit" class="btn btn-danger btn-lg">
+                    <i class="fas fa-trash"></i> Удалить
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

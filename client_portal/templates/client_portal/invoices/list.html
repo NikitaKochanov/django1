@@ -1,0 +1,635 @@
+{% extends 'client_portal/base.html' %}
+
+{% block title %}Счета и оплаты{% endblock %}
+
+{% block extra_css %}
+<style>
+    .invoice-card {
+        transition: transform 0.3s;
+        border-left: 4px solid #007bff;
+    }
+    .invoice-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    }
+    .invoice-card.paid {
+        border-left-color: #28a745;
+    }
+    .invoice-card.overdue {
+        border-left-color: #dc3545;
+    }
+    .invoice-card.draft {
+        border-left-color: #6c757d;
+    }
+    .progress-bar-payment {
+        height: 8px;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Сайдбар -->
+        <div class="col-lg-3">
+            {% include 'client_portal/partials/sidebar.html' %}
+        </div>
+
+        <!-- Основной контент -->
+        <div class="col-lg-9">
+            <!-- Финансовая сводка -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3 mb-md-0">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                    <i class="fas fa-file-invoice-dollar fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">Общая сумма</h6>
+                                    <h3 class="mb-0">{{ total_amount|floatformat:2 }} ₽</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3 mb-md-0">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                    <i class="fas fa-check-circle fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">Оплачено</h6>
+                                    <h3 class="mb-0">{{ total_paid|floatformat:2 }} ₽</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-warning text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                    <i class="fas fa-clock fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">К оплате</h6>
+                                    <h3 class="mb-0">{{ total_due|floatformat:2 }} ₽</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Заголовок и фильтры -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h4 class="mb-1">Счета и оплаты</h4>
+                            <p class="text-muted mb-0">Всего счетов: {{ invoices.count }}</p>
+                        </div>
+                        <div>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#paymentModal">
+                                <i class="fas fa-credit-card me-2"></i>Оплатить счет
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Фильтры -->
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Статус</label>
+                            <select name="status" class="form-select" onchange="this.form.submit()">
+                                <option value="">Все статусы</option>
+                                <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Черновики</option>
+                                <option value="sent" {% if status_filter == 'sent' %}selected{% endif %}>Отправлены</option>
+                                <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Оплачены</option>
+                                <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Просрочены</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Период</label>
+                            <div class="input-group">
+                                <input type="date" class="form-control" name="start_date">
+                                <span class="input-group-text">по</span>
+                                <input type="date" class="form-control" name="end_date">
+                            </div>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="d-flex gap-2 w-100">
+                                <button type="submit" class="btn btn-primary flex-grow-1">
+                                    <i class="fas fa-filter me-2"></i>Применить
+                                </button>
+                                <a href="{% url 'client_invoices' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-redo"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Список счетов -->
+            {% if invoices %}
+            <div class="row">
+                {% for invoice in invoices %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card invoice-card h-100
+                        {% if invoice.status == 'paid' %}paid
+                        {% elif invoice.status == 'overdue' %}overdue
+                        {% elif invoice.status == 'draft' %}draft{% endif %}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h5 class="card-title mb-1">{{ invoice.invoice_number }}</h5>
+                                    <span class="badge bg-{% if invoice.status == 'paid' %}success
+                                        {% elif invoice.status == 'overdue' %}danger
+                                        {% elif invoice.status == 'sent' %}warning
+                                        {% else %}secondary{% endif %}">
+                                        {{ invoice.get_status_display }}
+                                    </span>
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button"
+                                            data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <a class="dropdown-item" href="#" data-bs-toggle="modal"
+                                               data-bs-target="#invoiceModal{{ invoice.id }}">
+                                                <i class="fas fa-eye me-2"></i>Просмотреть
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#">
+                                                <i class="fas fa-download me-2"></i>Скачать PDF
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#">
+                                                <i class="fas fa-print me-2"></i>Распечатать
+                                            </a>
+                                        </li>
+                                        {% if invoice.status != 'paid' %}
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item text-success" href="#" data-bs-toggle="modal"
+                                               data-bs-target="#paymentModal{{ invoice.id }}">
+                                                <i class="fas fa-credit-card me-2"></i>Оплатить
+                                            </a>
+                                        </li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </div>
+
+                            {% if invoice.case %}
+                            <p class="small text-muted mb-2">
+                                <i class="fas fa-folder me-1"></i>{{ invoice.case.title|truncatechars:30 }}
+                            </p>
+                            {% endif %}
+
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="small text-muted">Сумма:</span>
+                                    <span class="fw-bold">{{ invoice.total_amount|floatformat:2 }} ₽</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="small text-muted">Оплачено:</span>
+                                    <span class="text-success">{{ invoice.paid_amount|floatformat:2 }} ₽</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="small text-muted">Осталось:</span>
+                                    <span class="text-warning">{{ invoice.get_remaining_amount|floatformat:2 }} ₽</span>
+                                </div>
+                            </div>
+
+                            <!-- Прогресс оплаты -->
+                            <div class="mb-3">
+                                <div class="progress progress-bar-payment">
+                                    {% if invoice.total_amount > 0 %}
+                                        {% widthratio invoice.paid_amount invoice.total_amount 100 as paid_percent %}
+                                        <div class="progress-bar bg-success" role="progressbar"
+                                             style="width: {{ paid_percent }}%">
+                                            {{ paid_percent }}%
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="row small text-muted">
+                                <div class="col-6">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    {{ invoice.issued_date|date:"d.m.Y" }}
+                                </div>
+                                <div class="col-6 text-end">
+                                    <i class="fas fa-clock me-1"></i>
+                                    до {{ invoice.due_date|date:"d.m.Y" }}
+                                </div>
+                            </div>
+
+                            {% if invoice.status == 'overdue' %}
+                            <div class="alert alert-danger mt-3 py-2 mb-0">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Просрочен
+                            </div>
+                            {% elif invoice.status == 'sent' %}
+                            <div class="d-grid mt-3">
+                                <button class="btn btn-sm btn-success" data-bs-toggle="modal"
+                                        data-bs-target="#paymentModal{{ invoice.id }}">
+                                    <i class="fas fa-credit-card me-2"></i>Оплатить
+                                </button>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Модальное окно счета -->
+                <div class="modal fade" id="invoiceModal{{ invoice.id }}" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Счет №{{ invoice.invoice_number }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <h6>Информация о счете</h6>
+                                        <p class="mb-1"><strong>Статус:</strong>
+                                            <span class="badge bg-{% if invoice.status == 'paid' %}success
+                                                {% elif invoice.status == 'overdue' %}danger
+                                                {% elif invoice.status == 'sent' %}warning
+                                                {% else %}secondary{% endif %}">
+                                                {{ invoice.get_status_display }}
+                                            </span>
+                                        </p>
+                                        <p class="mb-1"><strong>Дата выставления:</strong> {{ invoice.issued_date|date:"d.m.Y" }}</p>
+                                        <p class="mb-1"><strong>Срок оплаты:</strong> {{ invoice.due_date|date:"d.m.Y" }}</p>
+                                        {% if invoice.case %}
+                                        <p class="mb-1"><strong>Дело:</strong> {{ invoice.case.title }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>Суммы</h6>
+                                        <p class="mb-1"><strong>Общая сумма:</strong> {{ invoice.total_amount|floatformat:2 }} ₽</p>
+                                        <p class="mb-1"><strong>Оплачено:</strong> {{ invoice.paid_amount|floatformat:2 }} ₽</p>
+                                        <p class="mb-1"><strong>Осталось:</strong> {{ invoice.get_remaining_amount|floatformat:2 }} ₽</p>
+                                    </div>
+                                </div>
+
+                                {% if invoice.notes %}
+                                <div class="mb-4">
+                                    <h6>Примечания</h6>
+                                    <div class="bg-light p-3 rounded">
+                                        {{ invoice.notes|linebreaks }}
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                <!-- История платежей -->
+                                <h6>История платежей</h6>
+                                {% if invoice.payments.all %}
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Дата</th>
+                                                <th>Сумма</th>
+                                                <th>Способ оплаты</th>
+                                                <th>Номер документа</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for payment in invoice.payments.all %}
+                                            <tr>
+                                                <td>{{ payment.payment_date|date:"d.m.Y" }}</td>
+                                                <td>{{ payment.amount|floatformat:2 }} ₽</td>
+                                                <td>{{ payment.get_payment_method_display }}</td>
+                                                <td>{{ payment.reference_number|default:"-" }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <p class="text-muted">Платежей пока нет</p>
+                                {% endif %}
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                                <a href="#" class="btn btn-primary">
+                                    <i class="fas fa-download me-2"></i>Скачать PDF
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Модальное окно оплаты -->
+                <div class="modal fade" id="paymentModal{{ invoice.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Оплата счета №{{ invoice.invoice_number }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    После оплаты пришлите чек на email: payments@jurist-help.ru
+                                </div>
+
+                                <div class="mb-4">
+                                    <h6>Детали счета</h6>
+                                    <p class="mb-1"><strong>Сумма к оплате:</strong> {{ invoice.get_remaining_amount|floatformat:2 }} ₽</p>
+                                    <p class="mb-1"><strong>Получатель:</strong> ООО "Юридическая помощь"</p>
+                                    <p class="mb-1"><strong>ИНН:</strong> 1234567890</p>
+                                    <p class="mb-1"><strong>КПП:</strong> 123456789</p>
+                                    <p class="mb-1"><strong>Банк:</strong> ПАО "Сбербанк"</p>
+                                    <p class="mb-1"><strong>БИК:</strong> 044525225</p>
+                                    <p class="mb-0"><strong>Счет:</strong> 40702810123456789012</p>
+                                </div>
+
+                                <form method="post" action="{% url 'client_invoices' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="invoice_id" value="{{ invoice.id }}">
+                                    <div class="mb-3">
+                                        <label class="form-label">Сумма оплаты</label>
+                                        <input type="number" class="form-control" name="amount"
+                                               value="{{ invoice.get_remaining_amount|floatformat:2 }}"
+                                               min="0.01" max="{{ invoice.get_remaining_amount|floatformat:2 }}"
+                                               step="0.01" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Дата платежа</label>
+                                        <input type="date" class="form-control" name="payment_date" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Способ оплаты</label>
+                                        <select class="form-select" name="payment_method" required>
+                                            <option value="bank_transfer">Банковский перевод</option>
+                                            <option value="card">Банковская карта</option>
+                                            <option value="online">Онлайн оплата</option>
+                                            <option value="cash">Наличные</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Номер платежного документа</label>
+                                        <input type="text" class="form-control" name="reference_number">
+                                    </div>
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-check-circle me-2"></i>Подтвердить оплату
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Общая статистика -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Финансовая статистика</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <canvas id="paymentChart" height="200"></canvas>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Распределение по статусам</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-circle text-success me-2"></i>
+                                    Оплачено: {{ paid_count|default:0 }} счетов
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-circle text-warning me-2"></i>
+                                    Ожидает оплаты: {{ sent_count|default:0 }} счетов
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-circle text-danger me-2"></i>
+                                    Просрочено: {{ overdue_count|default:0 }} счетов
+                                </li>
+                                <li>
+                                    <i class="fas fa-circle text-secondary me-2"></i>
+                                    Черновики: {{ draft_count|default:0 }} счетов
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% else %}
+            <!-- Сообщение, если счетов нет -->
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-file-invoice-dollar fa-4x text-muted"></i>
+                </div>
+                <h5 class="mb-3">
+                    {% if status_filter %}
+                        По вашему запросу счетов не найдено
+                    {% else %}
+                        У вас пока нет счетов
+                    {% endif %}
+                </h5>
+                <p class="text-muted mb-4">
+                    {% if status_filter %}
+                        Попробуйте изменить фильтры или сбросить их
+                    {% else %}
+                        Счета появятся здесь после начала работы по вашим делам
+                    {% endif %}
+                </p>
+                {% if not status_filter %}
+                <a href="{% url 'client_cases' %}" class="btn btn-primary">
+                    <i class="fas fa-folder me-2"></i>Перейти к делам
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Главное модальное окно оплаты -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Оплата услуг</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Выберите счет для оплаты или введите произвольную сумму
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Неоплаченные счета</h6>
+                        {% with unpaid_invoices=invoices.exclude status="paid" %}
+                            {% if unpaid_invoices %}
+                            <div class="list-group mb-4">
+                                {% for invoice in unpaid_invoices|slice:":3" %}
+                                <button type="button" class="list-group-item list-group-item-action"
+                                        onclick="selectInvoice('{{ invoice.id }}', '{{ invoice.get_remaining_amount }}')">
+                                    <div class="d-flex justify-content-between">
+                                        <strong>{{ invoice.invoice_number }}</strong>
+                                        <span>{{ invoice.get_remaining_amount|floatformat:2 }} ₽</span>
+                                    </div>
+                                    <small class="text-muted">Срок до {{ invoice.due_date|date:"d.m.Y" }}</small>
+                                </button>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <p class="text-muted">Нет неоплаченных счетов</p>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                    <div class="col-md-6">
+                        <form id="generalPaymentForm">
+                            <div class="mb-3">
+                                <label class="form-label">Сумма оплаты</label>
+                                <input type="number" class="form-control" id="paymentAmount"
+                                       name="amount" min="0.01" step="0.01" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Назначение платежа</label>
+                                <input type="text" class="form-control" name="purpose"
+                                       placeholder="Например: Оплата юридических услуг">
+                            </div>
+                            <div class="d-grid">
+                                <button type="button" class="btn btn-success" onclick="processPayment()">
+                                    <i class="fas fa-credit-card me-2"></i>Перейти к оплате
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Реквизиты для оплаты</h6>
+                        <div class="small">
+                            <p class="mb-1"><strong>Получатель:</strong> ООО "Юридическая помощь"</p>
+                            <p class="mb-1"><strong>ИНН:</strong> 1234567890</p>
+                            <p class="mb-1"><strong>КПП:</strong> 123456789</p>
+                            <p class="mb-1"><strong>Банк:</strong> ПАО "Сбербанк"</p>
+                            <p class="mb-1"><strong>БИК:</strong> 044525225</p>
+                            <p class="mb-0"><strong>Счет:</strong> 40702810123456789012</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Онлайн оплата</h6>
+                        <p class="small text-muted mb-3">
+                            Для оплаты картой воспользуйтесь нашим платежным шлюзом
+                        </p>
+                        <button class="btn btn-primary w-100">
+                            <i class="fab fa-cc-visa me-2"></i>Оплатить картой
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    $(document).ready(function() {
+        // Инициализация графика
+        var ctx = document.getElementById('paymentChart');
+        if (ctx) {
+            // Вычисляем суммы для графика
+            var paidAmount = {{ total_paid|default:0 }};
+            var dueAmount = {{ total_due|default:0 }};
+
+            // Вычисляем сумму просроченных счетов
+            var overdueAmount = 0;
+            {% for invoice in invoices %}
+                {% if invoice.status == 'overdue' %}
+                    overdueAmount += {{ invoice.total_amount|default:0 }};
+                {% endif %}
+            {% endfor %}
+
+            var paymentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Оплачено', 'Ожидает оплаты', 'Просрочено'],
+                    datasets: [{
+                        data: [paidAmount, dueAmount, overdueAmount],
+                        backgroundColor: [
+                            '#28a745',
+                            '#ffc107',
+                            '#dc3545'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    var label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed.toFixed(2) + ' ₽';
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Выбор счета для оплаты
+        window.selectInvoice = function(invoiceId, amount) {
+            $('#paymentAmount').val(amount);
+            $('input[name="invoice_id"]').val(invoiceId);
+        };
+
+        // Обработка платежа
+        window.processPayment = function() {
+            var amount = $('#paymentAmount').val();
+            if (amount && parseFloat(amount) > 0) {
+                alert('Перенаправление на страницу оплаты...');
+                // Здесь будет редирект на платежный шлюз
+            } else {
+                alert('Введите корректную сумму');
+            }
+        };
+
+        // Автоматическое заполнение сегодняшней даты
+        var today = new Date().toISOString().split('T')[0];
+        $('input[name="payment_date"]').val(today);
+
+        // Подсветка карточек при наведении
+        $('.card').hover(
+            function() {
+                $(this).addClass('shadow-lg');
+            },
+            function() {
+                $(this).removeClass('shadow-lg');
+            }
+        );
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}Удаление клиента{% endblock %}
+{% block page_title %}Удаление клиента{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="form-container text-center">
+        <div class="mb-4">
+            <i class="fas fa-exclamation-triangle text-warning" style="font-size: 4rem;"></i>
+        </div>
+
+        <h3 class="mb-3">Подтверждение удаления</h3>
+
+        <p class="lead mb-4">
+            Вы действительно хотите удалить клиента<br>
+            <strong>"{{ client }}"</strong>?
+        </p>
+
+        <div class="alert alert-danger">
+            <i class="fas fa-info-circle"></i>
+            Внимание! Все связанные данные (дела, документы, встречи) также будут удалены!
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{% url 'client_detail' client.pk %}" class="btn btn-secondary btn-lg">
+                    Отмена
+                </a>
+                <button type="submit" class="btn btn-danger btn-lg">
+                    <i class="fas fa-trash"></i> Удалить
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Счет {{ invoice.invoice_number }}{% endblock %}
+{% block page_title %}Счет №{{ invoice.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="table-container">
+                <div class="table-header">
+                    <h5 class="table-title">Информация о счете</h5>
+                </div>
+                
+                <table class="table">
+                    <tr>
+                        <th style="width: 40%;">Номер счета:</th>
+                        <td>{{ invoice.invoice_number }}</td>
+                    </tr>
+                    <tr>
+                        <th>Клиент:</th>
+                        <td>
+                            <a href="{% url 'client_detail' invoice.client.pk %}">
+                                {{ invoice.client }}
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Дело:</th>
+                        <td>
+                            {% if invoice.case %}
+                            <a href="{% url 'case_detail' invoice.case.pk %}">
+                                {{ invoice.case.title }}
+                            </a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Дата выставления:</th>
+                        <td>{{ invoice.issued_date|date:"d.m.Y" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Срок оплаты:</th>
+                        <td>{{ invoice.due_date|date:"d.m.Y" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Статус:</th>
+                        <td>
+                            <span class="badge-status 
+                                {% if invoice.status == 'draft' %}badge-low
+                                {% elif invoice.status == 'sent' %}badge-in_progress
+                                {% elif invoice.status == 'paid' %}badge-completed
+                                {% elif invoice.status == 'overdue' %}badge-urgent
+                                {% elif invoice.status == 'cancelled' %}badge-cancelled
+                                {% endif %}">
+                                {{ invoice.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Сумма:</th>
+                        <td><strong>{{ invoice.total_amount|floatformat:2 }} ₽</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Оплачено:</th>
+                        <td>{{ invoice.paid_amount|floatformat:2 }} ₽</td>
+                    </tr>
+                    <tr>
+                        <th>Остаток:</th>
+                        <td><strong class="{% if invoice.get_remaining_amount > 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ invoice.get_remaining_amount|floatformat:2 }} ₽
+                        </strong></td>
+                    </tr>
+                    <tr>
+                        <th>Примечания:</th>
+                        <td>{{ invoice.notes|default:'-'|linebreaks }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <!-- Платежи -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h5 class="table-title">Платежи по счету</h5>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Сумма</th>
+                                <th>Способ</th>
+                                <th>Номер документа</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                            <tr>
+                                <td>{{ payment.payment_date|date:"d.m.Y" }}</td>
+                                <td>{{ payment.amount|floatformat:2 }} ₽</td>
+                                <td>{{ payment.get_payment_method_display }}</td>
+                                <td>{{ payment.reference_number|default:'-' }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">
+                                    Платежей нет
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

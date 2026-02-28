@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}Финансовый отчет{% endblock %}
+{% block page_title %}Финансовый отчет за {{ year }} год{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Выбор года -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <form method="get" class="d-flex gap-2">
+                <select name="year" class="form-select">
+                    {% for y in years %}
+                    <option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary">Показать</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Итоги -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value">{{ total_income|floatformat:2 }} ₽</div>
+                <div class="stat-label">Доходы</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value">{{ total_expense|floatformat:2 }} ₽</div>
+                <div class="stat-label">Расходы</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value {% if profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    {{ profit|floatformat:2 }} ₽
+                </div>
+                <div class="stat-label">Прибыль</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- График -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="table-container">
+                <h5 class="table-title">Динамика доходов и расходов по месяцам</h5>
+                <canvas id="financeChart" style="max-height: 400px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Таблица по месяцам -->
+        <div class="col-md-6">
+            <div class="table-container">
+                <h5 class="table-title">Доходы и расходы по месяцам</h5>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Месяц</th>
+                                <th>Доходы</th>
+                                <th>Расходы</th>
+                                <th>Прибыль</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month in months %}
+                            <tr>
+                                <td>{{ month }}</td>
+                                <td>{{ income_data|slice:forloop.counter|last|default:0|floatformat:2 }} ₽</td>
+                                <td>{{ expense_data|slice:forloop.counter|last|default:0|floatformat:2 }} ₽</td>
+                                <td class="{% if income_data|slice:forloop.counter|last|default:0|add:expense_data|slice:forloop.counter|last|default:0 > 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ income_data|slice:forloop.counter|last|default:0|add:expense_data|slice:forloop.counter|last|default:0|floatformat:2 }} ₽
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Топ клиентов -->
+        <div class="col-md-6">
+            <div class="table-container">
+                <h5 class="table-title">Топ клиентов по доходам</h5>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Клиент</th>
+                                <th>Количество счетов</th>
+                                <th>Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in client_stats %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'client_detail' stat.client__id %}">
+                                        {{ stat.client__last_name }} {{ stat.client__first_name }}
+                                    </a>
+                                </td>
+                                <td>{{ stat.count }}</td>
+                                <td>{{ stat.total|floatformat:2 }} ₽</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">
+                                    Нет данных
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Расходы по типам -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="table-container">
+                <h5 class="table-title">Расходы по типам</h5>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Тип расхода</th>
+                                <th>Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exp in expense_by_type %}
+                            <tr>
+                                <td>{{ exp.get_expense_type_display }}</td>
+                                <td>{{ exp.total|floatformat:2 }} ₽</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="2" class="text-center py-4 text-muted">
+                                    Нет расходов
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var ctx = document.getElementById('financeChart').getContext('2d');
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ months|safe }},
+            datasets: [{
+                label: 'Доходы',
+                data: {{ income_data|safe }},
+                borderColor: '#27ae60',
+                backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                tension: 0.4
+            }, {
+                label: 'Расходы',
+                data: {{ expense_data|safe }},
+                borderColor: '#e74c3c',
+                backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value, index, values) {
+                            return value.toLocaleString() + ' ₽';
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

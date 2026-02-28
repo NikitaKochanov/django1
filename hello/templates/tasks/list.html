@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+
+{% block title %}Задачи{% endblock %}
+{% block page_title %}Управление задачами{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ tasks.count }}</div>
+                <div class="stat-label">Всего задач</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ active_tasks_count }}</div>
+                <div class="stat-label">Активных</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ urgent_tasks_count }}</div>
+                <div class="stat-label">Срочных</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-danger">{{ overdue_tasks.count }}</div>
+                <div class="stat-label">Просрочено</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="table-container">
+        <div class="table-header">
+            <h5 class="table-title">Список задач</h5>
+            <div class="d-flex gap-2">
+                <a href="{% url 'quick_task_create' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-bolt"></i> Быстрая
+                </a>
+                <a href="{% url 'task_create' %}" class="btn btn-sm btn-add">
+                    <i class="fas fa-plus"></i> Новая задача
+                </a>
+            </div>
+        </div>
+        
+        <!-- Фильтры -->
+        <form method="get" class="row g-3 mb-4">
+            <div class="col-md-3">
+                <select name="completed" class="form-select">
+                    <option value="">Все задачи</option>
+                    <option value="false" {% if filter_completed == 'false' %}selected{% endif %}>Активные</option>
+                    <option value="true" {% if filter_completed == 'true' %}selected{% endif %}>Выполненные</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="priority" class="form-select">
+                    <option value="">Все приоритеты</option>
+                    {% for code, name in priority_choices %}
+                    <option value="{{ code }}" {% if filter_priority == code %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="assigned_to" class="form-select">
+                    <option value="">Все ответственные</option>
+                    {% for user in users %}
+                    <option value="{{ user.id }}" {% if filter_assigned_to == user.id|stringformat:"s" %}selected{% endif %}>
+                        {{ user.get_full_name|default:user.username }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-filter"></i> Применить
+                </button>
+            </div>
+        </form>
+        
+        <!-- Мои задачи -->
+        {% if my_tasks %}
+        <div class="mb-4">
+            <h6 class="fw-bold mb-3">Мои задачи</h6>
+            <div class="list-group">
+                {% for task in my_tasks %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <input type="checkbox" class="form-check-input me-2 task-checkbox" 
+                               data-task-id="{{ task.pk }}"
+                               {% if task.completed %}checked{% endif %}>
+                        <span {% if task.completed %}class="text-decoration-line-through text-muted"{% endif %}>
+                            {{ task.title }}
+                        </span>
+                        {% if task.case %}
+                        <small class="text-muted ms-2">({{ task.case.title|truncatechars:30 }})</small>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% if task.due_date %}
+                            {% if task.due_date < today and not task.completed %}
+                            <span class="badge bg-danger me-2">Просрочено</span>
+                            {% endif %}
+                        {% endif %}
+                        <span class="badge-status 
+                            {% if task.priority == 'urgent' %}badge-urgent
+                            {% elif task.priority == 'high' %}badge-high
+                            {% elif task.priority == 'medium' %}badge-medium
+                            {% else %}badge-low{% endif %} me-2">
+                            {{ task.get_priority_display }}
+                        </span>
+                        <a href="{% url 'task_update' task.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Просроченные задачи -->
+        {% if overdue_tasks %}
+        <div class="mb-4">
+            <h6 class="fw-bold text-danger mb-3">Просроченные задачи</h6>
+            <div class="list-group">
+                {% for task in overdue_tasks %}
+                <div class="list-group-item d-flex justify-content-between align-items-center border-danger">
+                    <div>
+                        <span class="fw-bold">{{ task.title }}</span>
+                        <br>
+                        <small class="text-muted">
+                            Срок: {{ task.due_date|date:"d.m.Y" }} |
+                            Ответственный: {{ task.assigned_to.get_full_name|default:task.assigned_to.username }}
+                        </small>
+                    </div>
+                    <div>
+                        <a href="{% url 'task_update' task.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Все задачи -->
+        <h6 class="fw-bold mb-3">Все задачи</h6>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Дело</th>
+                        <th>Ответственный</th>
+                        <th>Приоритет</th>
+                        <th>Срок</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr>
+                        <td>{{ task.title }}</td>
+                        <td>
+                            {% if task.case %}
+                            <a href="{% url 'case_detail' task.case.pk %}">
+                                {{ task.case.title|truncatechars:30 }}
+                            </a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>{{ task.assigned_to.get_full_name|default:task.assigned_to.username }}</td>
+                        <td>
+                            <span class="badge-status 
+                                {% if task.priority == 'urgent' %}badge-urgent
+                                {% elif task.priority == 'high' %}badge-high
+                                {% elif task.priority == 'medium' %}badge-medium
+                                {% else %}badge-low{% endif %}">
+                                {{ task.get_priority_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if task.due_date %}
+                                {% if task.due_date < today and not task.completed %}
+                                <span class="text-danger">{{ task.due_date|date:"d.m.Y" }}</span>
+                                {% else %}
+                                {{ task.due_date|date:"d.m.Y" }}
+                                {% endif %}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if task.completed %}
+                            <span class="badge-status badge-completed">Выполнено</span>
+                            {% else %}
+                            <span class="badge-status badge-in_progress">В работе</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <form method="post" action="{% url 'task_toggle_complete' task.pk %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-success" title="Выполнено">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                </form>
+                                <a href="{% url 'task_update' task.pk %}" class="btn btn-outline-primary" title="Редактировать">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'task_delete' task.pk %}" class="btn btn-outline-danger" title="Удалить">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            Задачи не найдены
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('.task-checkbox').change(function() {
+        var taskId = $(this).data('task-id');
+        var checkbox = $(this);
+        
+        $.post('/manage/tasks/' + taskId + '/toggle/', {
+            csrfmiddlewaretoken: '{{ csrf_token }}'
+        }, function(data) {
+            if (data.completed) {
+                checkbox.closest('.list-group-item').find('span:first').addClass('text-decoration-line-through text-muted');
+            } else {
+                checkbox.closest('.list-group-item').find('span:first').removeClass('text-decoration-line-through text-muted');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}
